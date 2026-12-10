@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Modal from "../Modal";
 import { getSupabase } from "@/lib/supabase";
 import { getPosition, type Coords } from "@/lib/geo";
+import { geocode } from "@/lib/geocode";
 import { uploadMedia, deleteMedia } from "@/lib/media";
 import type { Station } from "@/lib/types";
 
@@ -20,6 +21,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [coords, setCoords] = useState<Coords | null>(
     station?.lat != null && station?.lng != null ? { lat: station.lat, lng: station.lng } : null,
   );
+  const [source, setSource] = useState<"device" | "search" | "saved" | null>(station?.lat != null ? "saved" : null);
   const [geo, setGeo] = useState<"idle" | "busy" | "error">("idle");
   const [geoMsg, setGeoMsg] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -31,10 +33,25 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     setGeo("busy");
     try {
       setCoords(await getPosition());
+      setSource("device");
       setGeo("idle");
     } catch (e) {
       setGeo("error");
       setGeoMsg((e as Error).message);
+    }
+  }
+
+  async function findFromTitle() {
+    if (!name.trim()) return;
+    setGeo("busy");
+    const g = await geocode(name.trim());
+    if (g) {
+      setCoords(g);
+      setSource("search");
+      setGeo("idle");
+    } else {
+      setGeo("error");
+      setGeoMsg("No location found for that title.");
     }
   }
 
@@ -50,8 +67,14 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     const sb = getSupabase()!;
     setError("");
     try {
+      // No device/saved location -> look the title up on the internet.
+      let loc = coords;
+      if (!loc || source === "search") {
+        setBusy("Finding location…");
+        loc = (await geocode(name.trim())) ?? loc;
+      }
       setBusy("Saving…");
-      const fields = { name: name.trim(), description: description.trim() || null, lat: coords?.lat ?? null, lng: coords?.lng ?? null };
+      const fields = { name: name.trim(), description: description.trim() || null, lat: loc?.lat ?? null, lng: loc?.lng ?? null };
       let id = station?.id;
       if (station) {
         const { error } = await sb.from("stations").update(fields).eq("id", station.id);
@@ -96,12 +119,17 @@ export default function StationFormModal({ tripId, station, position, onClose, o
           <span className="text-slate-600">
             {geo === "busy" && "📡 Getting your location…"}
             {geo === "error" && `⚠️ ${geoMsg}`}
-            {geo === "idle" && coords && `📍 ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`}
-            {geo === "idle" && !coords && "No location yet"}
+            {geo === "idle" && coords && `${source === "search" ? "🔎" : "📍"} ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}${source === "search" ? " (from title)" : ""}`}
+            {geo === "idle" && !coords && "No location yet — will be looked up from the title on save"}
           </span>
-          <button type="button" onClick={capture} className="text-teal-700 hover:underline">
-            {coords ? "Re-capture" : "Retry"}
-          </button>
+          <span className="flex shrink-0 gap-3">
+            <button type="button" onClick={capture} className="text-teal-700 hover:underline">
+              {coords ? "Use my location" : "Retry"}
+            </button>
+            <button type="button" onClick={findFromTitle} disabled={!name.trim()} className="text-teal-700 hover:underline disabled:opacity-40">
+              Find from title
+            </button>
+          </span>
         </div>
 
         <label className={label}>Photos & videos (max 50 MB each)</label>
