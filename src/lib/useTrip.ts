@@ -19,21 +19,25 @@ export function useTrip() {
   const user = useUser();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [ready, setReady] = useState(false);
 
   const load = useCallback(async () => {
+    if (user === undefined) return;
     const sb = getSupabase();
-    if (!sb) return;
+    if (!sb) return setReady(true);
     const { data } = await sb.from("trips").select("*").eq("slug", TRIP_SLUG).maybeSingle();
     setTrip(data);
     if (data && user) {
       const { data: admin } = await sb.rpc("is_trip_admin", { p_trip: data.id });
       setIsAdmin(Boolean(admin));
     } else setIsAdmin(false);
+    setReady(true);
   }, [user]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
-  return { trip, isAdmin, reload: load };
+  return { trip, isAdmin, ready, user, reload: load };
 }

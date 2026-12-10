@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useUser } from "@/lib/useUser";
 import { useTrip } from "@/lib/useTrip";
@@ -13,6 +14,7 @@ export default function AuthButton() {
   if (user) {
     return (
       <div className="flex items-center gap-3 text-sm">
+        {isAdmin && <Link href="/builder" className="rounded-full bg-white/20 px-3 py-1 hover:bg-white/30">Build trip</Link>}
         {isAdmin && <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-semibold text-amber-950">Admin</span>}
         <span className="hidden sm:inline">{user.email}</span>
         <button
