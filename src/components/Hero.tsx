@@ -1,22 +1,29 @@
+import Link from "next/link";
 import AuthButton from "./AuthButton";
+import PlaceBackground from "./PlaceBackground";
+import Travellers from "./Travellers";
 import { trip } from "@/data/trip";
 
 export default function Hero() {
   return (
-    <header className="bg-gradient-to-br from-teal-500 via-cyan-600 to-sky-700 text-white">
-      <nav className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-        <span className="font-semibold tracking-wide">🌴 Phu Quoc 2026</span>
+    <header className="relative flex min-h-screen flex-col text-white">
+      <PlaceBackground />
+      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
+        <span className="font-semibold tracking-wide">🌴 {trip.location}</span>
         <AuthButton />
       </nav>
-      <div className="mx-auto max-w-5xl px-6 pb-24 pt-16 text-center">
-        <p className="mb-3 text-sm uppercase tracking-[0.3em] text-teal-100">Welcome, family</p>
-        <h1 className="text-4xl font-bold sm:text-6xl">{trip.title}</h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-teal-50">{trip.tagline}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm">
-          <span className="rounded-full bg-white/15 px-4 py-1.5">📍 {trip.location}</span>
-          <span className="rounded-full bg-white/15 px-4 py-1.5">📅 {trip.dates}</span>
-          <span className="rounded-full bg-white/15 px-4 py-1.5">👨‍👩‍👧‍👦 {trip.travellers}</span>
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-10 px-6 pb-16 text-center">
+        <div>
+          <h1 className="text-5xl font-bold drop-shadow-lg sm:text-7xl">{trip.title}</h1>
+          <p className="mt-4 text-lg drop-shadow sm:text-2xl">{trip.dates}</p>
         </div>
+        <Travellers />
+        <Link
+          href="/explore"
+          className="rounded-full bg-white px-8 py-3 text-lg font-semibold text-teal-800 shadow-lg transition hover:scale-105"
+        >
+          Explore →
+        </Link>
       </div>
     </header>
   );
