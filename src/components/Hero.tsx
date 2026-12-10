@@ -2,6 +2,7 @@ import Link from "next/link";
 import AuthButton from "./AuthButton";
 import PlaceBackground from "./PlaceBackground";
 import Travellers from "./Travellers";
+import TripHeading from "./TripHeading";
 import { trip } from "@/data/trip";
 
 export default function Hero() {
@@ -13,10 +14,7 @@ export default function Hero() {
         <AuthButton />
       </nav>
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-10 px-6 pb-16 text-center">
-        <div>
-          <h1 className="text-5xl font-bold drop-shadow-lg sm:text-7xl">{trip.title}</h1>
-          <p className="mt-4 text-lg drop-shadow sm:text-2xl">{trip.dates}</p>
-        </div>
+        <TripHeading />
         <Travellers />
         <Link
           href="/explore"
