@@ -5,6 +5,14 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
+// Load tokens from a root .env file if present (real env vars take priority).
+if (existsSync(".env")) {
+  for (const line of readFileSync(".env", "utf8").split("\n")) {
+    const m = /^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  }
+}
+
 const PROJECT_NAME = process.env.SUPABASE_PROJECT_NAME ?? "phu-quoc-trip";
 const REGION = process.env.SUPABASE_REGION ?? "ap-southeast-1";
 const SITE_URL = process.env.SITE_URL ?? "https://trip-to-phu-quoc.vercel.app";
