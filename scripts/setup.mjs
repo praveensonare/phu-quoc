@@ -67,6 +67,7 @@ const query = (q) => api(`/v1/projects/${ref}/database/query`, { method: "POST",
 const migrations = [
   ["0001_trips_and_roles.sql", "public.trips"],
   ["0002_stations_and_media.sql", "public.stations"],
+  ["0003_travellers.sql", "public.travellers"],
 ];
 for (const [file, table] of migrations) {
   const [{ exists }] = await query(`select to_regclass('${table}') is not null as exists`);

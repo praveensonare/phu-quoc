@@ -5,15 +5,6 @@ export const trip = {
   location: "Phu Quoc, Vietnam",
 };
 
-// Swap `photo` for real image URLs (or Supabase Storage URLs) later.
-export const travellers = [
-  { name: "Traveller 1", photo: "" },
-  { name: "Traveller 2", photo: "" },
-  { name: "Traveller 3", photo: "" },
-  { name: "Traveller 4", photo: "" },
-  { name: "Traveller 5", photo: "" },
-];
-
 // Background blend: photos live in public/images/places/<id>.jpg (credits in credits.json).
 export const places = [
   { id: "vinwonders", name: "VinWonders", gradient: "linear-gradient(160deg,#f97316,#ec4899)" },

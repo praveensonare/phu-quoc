@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AuthButton from "./AuthButton";
 import PlaceBackground from "./PlaceBackground";
-import Travellers from "./Travellers";
+import Travellers from "./travellers/Travellers";
 import TripHeading from "./TripHeading";
 import { trip } from "@/data/trip";
 
