@@ -12,17 +12,20 @@ export default function StationCard({
   index,
   onEdit,
   onDelete,
+  handle,
 }: {
   station: Station;
   index: number;
   onEdit: () => void;
   onDelete?: () => void;
+  handle?: React.ReactNode;
 }) {
   const b = badge(station, index);
   return (
     <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        {handle}
+        <div className="flex-1">
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${b.cls}`}>{b.text}</span>
           <h3 className="mt-2 font-semibold text-slate-800">{station.name}</h3>
           {station.description && <p className="text-sm text-slate-500">{station.description}</p>}

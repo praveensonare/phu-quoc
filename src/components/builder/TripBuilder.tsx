@@ -1,5 +1,7 @@
 "use client";
 import { Fragment, useState } from "react";
+import { DndContext, PointerSensor, TouchSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { getSupabase } from "@/lib/supabase";
 import { deleteMedia, positionAfter } from "@/lib/media";
 import { useStations } from "@/lib/useStations";
@@ -7,13 +9,53 @@ import type { Station } from "@/lib/types";
 import StationCard from "./StationCard";
 import AddStationButton from "./AddStationButton";
 import StationFormModal from "./StationFormModal";
+import SortableItem from "./SortableItem";
 
 type Form = { station: Station } | { position: number } | null;
 
-/** No-code route builder: Start → stations → Finish, with "+ station" between any two. */
+/** No-code route builder: Start → stations → Finish. Drag to reorder, "+ station" to insert. */
 export default function TripBuilder({ tripId }: { tripId: string }) {
   const { stations, loading, reload } = useStations(tripId);
   const [form, setForm] = useState<Form>(null);
+  const [order, setOrder] = useState<string[] | null>(null); // unsaved order of middle stations
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const start = stations.find((s) => s.kind === "start");
+  const finish = stations.find((s) => s.kind === "finish");
+  const savedMiddle = stations.filter((s) => s.kind === "station");
+  const middle = order ? order.map((id) => savedMiddle.find((s) => s.id === id)!).filter(Boolean) : savedMiddle;
+  const full = [start, ...middle, finish].filter(Boolean) as Station[];
+  const dirty = order !== null;
+
+  function onDragEnd(e: DragEndEvent) {
+    if (!e.over || e.active.id === e.over.id) return;
+    const ids = middle.map((s) => s.id);
+    setOrder(arrayMove(ids, ids.indexOf(String(e.active.id)), ids.indexOf(String(e.over.id))));
+  }
+
+  async function saveOrder() {
+    if (!order) return;
+    setSaving(true);
+    setError("");
+    const sb = getSupabase()!;
+    const results = await Promise.all(
+      order.map((id, i) => sb.from("stations").update({ position: (i + 1) * 1000 }).eq("id", id)),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error) setError(failed.error.message);
+    else {
+      await reload();
+      setOrder(null);
+    }
+    setSaving(false);
+  }
 
   async function remove(s: Station) {
     if (!confirm(`Delete station "${s.name}" and its media?`)) return;
@@ -25,21 +67,49 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
 
   if (loading) return <p className="text-slate-500">Loading…</p>;
 
+  const addAfter = (s: Station) =>
+    dirty ? null : <AddStationButton onClick={() => setForm({ position: positionAfter(full, full.indexOf(s)) })} />;
+
   return (
     <>
+      {dirty && (
+        <div className="sticky top-0 z-20 mb-4 flex items-center justify-between rounded-xl bg-amber-100 px-4 py-3 text-sm text-amber-900 shadow">
+          <span>Order changed. Save to update the numbering.</span>
+          <span className="flex gap-2">
+            <button onClick={() => setOrder(null)} disabled={saving} className="rounded-lg bg-white px-3 py-1">Cancel</button>
+            <button onClick={saveOrder} disabled={saving} className="rounded-lg bg-teal-600 px-3 py-1 font-medium text-white disabled:opacity-60">
+              {saving ? "Saving…" : "Save order"}
+            </button>
+          </span>
+        </div>
+      )}
+      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+      <p className="mb-3 text-xs text-slate-400">Drag ⠿ to reorder stations. Start and Finish stay in place.</p>
+
       <div>
-        {stations.map((s, i) => (
-          <Fragment key={s.id}>
-            <StationCard
-              station={s}
-              index={i}
-              onEdit={() => setForm({ station: s })}
-              onDelete={s.kind === "station" ? () => remove(s) : undefined}
-            />
-            {i < stations.length - 1 && <AddStationButton onClick={() => setForm({ position: positionAfter(stations, i) })} />}
+        {start && (
+          <Fragment>
+            <StationCard station={start} index={0} onEdit={() => setForm({ station: start })} />
+            {addAfter(start)}
           </Fragment>
-        ))}
+        )}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={middle.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            {middle.map((s, i) => (
+              <SortableItem key={s.id} id={s.id}>
+                {(handle) => (
+                  <>
+                    <StationCard station={s} index={i + 1} handle={handle} onEdit={() => setForm({ station: s })} onDelete={() => remove(s)} />
+                    {addAfter(s)}
+                  </>
+                )}
+              </SortableItem>
+            ))}
+          </SortableContext>
+        </DndContext>
+        {finish && <StationCard station={finish} index={full.length - 1} onEdit={() => setForm({ station: finish })} />}
       </div>
+
       {form && (
         <StationFormModal
           tripId={tripId}
