@@ -73,11 +73,11 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
   return (
     <>
       {dirty && (
-        <div className="sticky top-0 z-20 mb-4 flex items-center justify-between rounded-xl bg-amber-100 px-4 py-3 text-sm text-amber-900 shadow">
+        <div className="sticky top-0 z-20 mb-4 flex flex-col gap-2 rounded-xl bg-amber-100 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between text-amber-900 shadow">
           <span>Order changed. Save to update the numbering.</span>
-          <span className="flex gap-2">
-            <button onClick={() => setOrder(null)} disabled={saving} className="rounded-lg bg-white px-3 py-1">Cancel</button>
-            <button onClick={saveOrder} disabled={saving} className="rounded-lg bg-teal-600 px-3 py-1 font-medium text-white disabled:opacity-60">
+          <span className="flex gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
+            <button onClick={() => setOrder(null)} disabled={saving} className="rounded-lg bg-white px-3 py-2">Cancel</button>
+            <button onClick={saveOrder} disabled={saving} className="rounded-lg bg-teal-600 px-3 py-2 font-medium text-white disabled:opacity-60">
               {saving ? "Saving…" : "Save order"}
             </button>
           </span>

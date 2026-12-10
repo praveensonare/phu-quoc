@@ -14,8 +14,8 @@ export default function TripHeading() {
 
   return (
     <div>
-      <h1 className="text-5xl font-bold drop-shadow-lg sm:text-7xl">{title}</h1>
-      <p className="mt-4 text-lg drop-shadow sm:text-2xl">{dates}</p>
+      <h1 className="text-4xl font-bold drop-shadow-lg min-[400px]:text-5xl sm:text-7xl">{title}</h1>
+      <p className="mt-3 text-base drop-shadow min-[400px]:text-lg sm:mt-4 sm:text-2xl">{dates}</p>
       {isAdmin && trip && (
         <button onClick={() => setEditing(true)} className="mt-4 rounded-full bg-amber-400 px-4 py-1 text-sm font-medium text-amber-950 hover:bg-amber-300">
           ✎ Edit trip

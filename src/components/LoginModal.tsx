@@ -35,7 +35,7 @@ export default function LoginModal({ onClose }: { onClose: () => void }) {
     setBusy(false);
   }
 
-  const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
+  const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
   return (
     <Modal title={mode === "in" ? "Log in" : "Create account"} onClose={onClose}>
       <form onSubmit={submit}>

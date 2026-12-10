@@ -4,7 +4,7 @@ export default function AddStationButton({ onClick }: { onClick: () => void }) {
       <div className="h-8 w-px bg-slate-300" />
       <button
         onClick={onClick}
-        className="rounded-full border border-dashed border-teal-500 px-3 py-1 text-sm font-medium text-teal-700 hover:bg-teal-50"
+        className="rounded-full border border-dashed border-teal-500 px-4 py-2 text-sm font-medium text-teal-700 hover:bg-teal-50"
       >
         + station
       </button>

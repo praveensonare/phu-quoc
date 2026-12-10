@@ -15,12 +15,12 @@ export default function BuilderPage() {
 
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="flex items-center justify-between bg-teal-700 px-6 py-3 text-white">
-        <Link href="/" className="text-sm hover:underline">← Home</Link>
-        <h1 className="font-semibold">Trip builder</h1>
+      <header className="flex items-center justify-between gap-2 bg-teal-700 px-4 py-3 text-white sm:px-6">
+        <Link href="/" className="shrink-0 text-sm hover:underline">← Home</Link>
+        <h1 className="truncate font-semibold">Trip builder</h1>
         <AuthButton />
       </header>
-      <div className="mx-auto max-w-2xl px-4 py-8">{body}</div>
+      <div className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-8">{body}</div>
     </main>
   );
 }

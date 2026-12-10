@@ -101,7 +101,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     }
   }
 
-  const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
+  const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
   const label = "mb-1 block text-xs font-medium text-slate-500";
   const kept = (station?.media ?? []).filter((m) => !removed.includes(m.id));
 
@@ -115,7 +115,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
 
         <label className={label}>Location</label>
-        <div className="mb-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm">
+        <div className="mb-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-base sm:text-sm">
           <span className="text-slate-600">
             {geo === "busy" && "📡 Getting your location…"}
             {geo === "error" && `⚠️ ${geoMsg}`}

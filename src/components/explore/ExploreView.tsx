@@ -22,9 +22,9 @@ export default function ExploreView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <aside className="max-h-64 overflow-y-auto p-4 md:max-h-none md:w-80">
+      <aside className="order-2 min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 md:order-1 md:w-80 md:flex-none">
         {isAdmin && (
-          <Link href="/builder" className="mb-3 block rounded-xl bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-amber-950 hover:bg-amber-300">
+          <Link href="/builder" className="mb-3 block rounded-xl bg-amber-400 px-4 py-2.5 text-center text-sm font-semibold text-amber-950 hover:bg-amber-300">
             ✎ Add / reorder stations
           </Link>
         )}
@@ -34,7 +34,7 @@ export default function ExploreView() {
           <StationList stations={stations} selectedId={focus?.id} onSelect={setFocus} />
         )}
       </aside>
-      <div className="min-h-0 flex-1">
+      <div className="order-1 h-[45dvh] shrink-0 md:order-2 md:h-auto md:min-h-0 md:flex-1">
         <StationMap stations={stations} focus={focus} onOpenMedia={(media, station) => setViewing({ media, station })} />
       </div>
       {viewing && <MediaViewer media={viewing.media} title={viewing.station.name} onClose={() => setViewing(undefined)} />}

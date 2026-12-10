@@ -82,7 +82,7 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
             </label>
           </div>
           <label className="mb-1 block text-xs font-medium text-slate-500">Name</label>
-          <input required value={name} onChange={(e) => setName(e.target.value)} className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <input required value={name} onChange={(e) => setName(e.target.value)} className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm" />
           <button disabled={busy} className="w-full rounded-lg bg-teal-600 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60">
             {busy ? "Saving…" : "Save"}
           </button>

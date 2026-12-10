@@ -7,13 +7,13 @@ import { trip } from "@/data/trip";
 
 export default function Hero() {
   return (
-    <header className="relative flex min-h-screen flex-col text-white">
+    <header className="relative flex min-h-dvh flex-col text-white">
       <PlaceBackground />
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
-        <span className="font-semibold tracking-wide">🌴 {trip.location}</span>
+      <nav className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6 sm:py-5">
+        <span className="truncate text-sm font-semibold tracking-wide sm:text-base">🌴 {trip.location}</span>
         <AuthButton />
       </nav>
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-10 px-6 pb-16 text-center">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-8 px-4 pb-10 text-center sm:gap-10 sm:px-6 sm:pb-16">
         <TripHeading />
         <Travellers />
         <Link

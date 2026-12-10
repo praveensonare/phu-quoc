@@ -17,7 +17,7 @@ export default function SortableItem({
       aria-label="Drag to reorder"
       {...attributes}
       {...listeners}
-      className="cursor-grab touch-none select-none self-center rounded px-1 text-xl text-slate-400 hover:text-slate-700 active:cursor-grabbing"
+      className="cursor-grab touch-none select-none flex h-11 w-9 shrink-0 items-center justify-center self-start rounded text-2xl text-slate-400 hover:text-slate-700 active:cursor-grabbing"
     >
       ⠿
     </button>

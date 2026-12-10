@@ -18,7 +18,7 @@ export default function EditTripModal({ trip, onClose, onSaved }: { trip: Trip; 
     onClose();
   }
 
-  const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
+  const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
   return (
     <Modal title="Edit trip" onClose={onClose}>
       <form onSubmit={save}>

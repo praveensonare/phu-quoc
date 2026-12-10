@@ -19,11 +19,11 @@ export default function Modal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 p-3 sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 text-slate-800 shadow-2xl ${size === "lg" ? "max-w-3xl" : "max-w-md"}`}
+        className={`max-h-[92dvh] w-full overflow-y-auto rounded-2xl bg-white p-4 sm:p-6 text-slate-800 shadow-2xl ${size === "lg" ? "max-w-3xl" : "max-w-md"}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
