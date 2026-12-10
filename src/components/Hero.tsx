@@ -23,6 +23,9 @@ export default function Hero() {
           Explore →
         </Link>
       </div>
+      <p className="pb-4 text-center text-xs text-white/60">
+        Photos from Wikimedia Commons · <Link href="/credits" className="underline">credits</Link>
+      </p>
     </header>
   );
 }
