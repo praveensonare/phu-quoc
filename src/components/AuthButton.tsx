@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { useUser } from "@/lib/useUser";
 import { useTrip } from "@/lib/useTrip";
@@ -10,6 +11,7 @@ export default function AuthButton() {
   const user = useUser();
   const { isAdmin } = useTrip();
   const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   if (user) {
     return (
@@ -18,7 +20,10 @@ export default function AuthButton() {
         {isAdmin && <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-semibold text-amber-950">Admin</span>}
         <span className="hidden sm:inline">{user.email}</span>
         <button
-          onClick={() => getSupabase()!.auth.signOut()}
+          onClick={async () => {
+            await getSupabase()!.auth.signOut();
+            router.push("/");
+          }}
           className="rounded-full border border-white/60 px-4 py-1.5 hover:bg-white/10"
         >
           Log out
