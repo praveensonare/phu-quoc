@@ -1,4 +1,4 @@
-import { phaseOf, hourOf, type Weather } from "@/lib/sky";
+import { phaseOf, type Weather } from "@/lib/sky";
 import type { WeatherNow } from "@/lib/useWeather";
 import { useSmoothed } from "@/lib/useSmoothed";
 
@@ -6,12 +6,12 @@ const W: Record<Weather, string> = { clear: "☀️", cloudy: "⛅", rain: "🌧
 
 /** Bottom bar: prev / play-pause / next, station dots, time of day and weather. */
 export default function JourneyControls({
-  total, index, playing, progress, weather, onPrev, onToggle, onNext, onJump, onMap,
+  total, index, playing, hour, weather, onPrev, onToggle, onNext, onJump, onMap,
 }: {
   total: number;
   index: number;
   playing: boolean;
-  progress: number;
+  hour: number;
   weather: WeatherNow;
   onPrev: () => void;
   onToggle: () => void;
@@ -19,7 +19,7 @@ export default function JourneyControls({
   onJump: (i: number) => void;
   onMap: () => void;
 }) {
-  const phase = phaseOf(hourOf(useSmoothed(progress)));
+  const phase = phaseOf(useSmoothed(hour));
   const btn = "flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-lg text-white backdrop-blur hover:bg-white/35 sm:h-12 sm:w-12";
   return (
     <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/55 to-transparent px-3 pb-3 pt-8 sm:px-6 sm:pb-5">

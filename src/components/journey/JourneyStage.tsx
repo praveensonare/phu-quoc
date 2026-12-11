@@ -36,7 +36,7 @@ export default function JourneyStage({
 
   return (
     <>
-      <AmbientSky progress={j.progress} weather={weather.kind} />
+      <AmbientSky hour={j.hour} weather={weather.kind} />
 
       {j.scene === "intro" && (
         <IntroScene title={title} dates={dates} location={location} ready={stations.length > 0} onBegin={() => j.begin(0)} onMap={j.showMap} />
@@ -47,7 +47,7 @@ export default function JourneyStage({
       {inTravel && !j.mapTravel && j.to && <TravelCard key={j.to.id} to={j.to} playing={j.playing} onDone={j.travelDone} />}
       {j.mapTravel && j.from && j.to && (
         <>
-          <TimeTint progress={j.progress} />
+          <TimeTint hour={j.hour} />
           <TravelHud from={j.from} to={j.to} />
         </>
       )}
@@ -93,7 +93,7 @@ export default function JourneyStage({
 
       {j.scene !== "intro" && j.scene !== "thanks" && (
         <JourneyControls
-          total={stations.length} index={Math.min(j.index + (inTravel ? 1 : 0), j.last)} playing={j.playing} progress={j.progress} weather={weather}
+          total={stations.length} index={Math.min(j.index + (inTravel ? 1 : 0), j.last)} playing={j.playing} hour={j.hour} weather={weather}
           onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
         />
       )}

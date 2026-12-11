@@ -1,5 +1,6 @@
 "use client";
-import { formatEta } from "@/lib/format";
+import { formatEta, fmtWindow } from "@/lib/format";
+import { transportOf } from "@/lib/transport";
 import FilePicker, { type PickItem } from "./FilePicker";
 import MediaMeta from "./MediaMeta";
 import { detailColumns, whereAmI } from "@/lib/capture";
@@ -72,8 +73,19 @@ export default function TodoModal({
     <Modal title={todo.text} onClose={onClose} size="lg">
       <p className="-mt-2 mb-4 text-sm text-slate-500">
         {station.name}
-        {todo.due_date && <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-teal-700">🗓 {formatEta(todo.due_date, todo.due_time)}</span>}
+        {todo.due_date && (
+          <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-teal-700">
+            🗓 {formatEta(todo.due_date, null)}
+            {todo.due_time && `, ${fmtWindow(todo.due_time, todo.due_end_time)}`}
+          </span>
+        )}
       </p>
+      {(todo.transport || todo.logistics) && (
+        <p className="mb-4 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          {todo.transport && <span className="mr-1">{transportOf(todo.transport).emoji}</span>}
+          {todo.logistics ?? transportOf(todo.transport).label}
+        </p>
+      )}
 
       {todo.media.length === 0 && <p className="mb-4 text-sm text-slate-500">Nothing added yet.</p>}
       <ul className="mb-4 space-y-4">

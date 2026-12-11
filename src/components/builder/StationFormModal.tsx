@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Transport } from "@/lib/transport";
+import { TRANSPORTS, type Transport } from "@/lib/transport";
+
+type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string };
 import FilePicker, { type PickItem } from "../FilePicker";
 import { whereAmI } from "@/lib/capture";
 import TransportPicker from "./TransportPicker";
@@ -12,7 +14,7 @@ import { getPosition, type Coords } from "@/lib/geo";
 import { geocode } from "@/lib/geocode";
 import { uploadMedia, deleteMedia, ICON_BUCKET } from "@/lib/media";
 import type { ImageHit } from "@/lib/imageSearch";
-import type { Station } from "@/lib/types";
+import type { Station, Todo } from "@/lib/types";
 
 type Props = {
   tripId: string;
@@ -40,8 +42,11 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [iconRemoved, setIconRemoved] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [pendingCredit, setPendingCredit] = useState<Station["icon_credit"]>(null);
-  const [todos, setTodos] = useState<{ id?: string; text: string; date: string; time: string }[]>(
-    (station?.todos ?? []).map((t) => ({ id: t.id, text: t.text, date: t.due_date ?? "", time: t.due_time?.slice(0, 5) ?? "" })),
+  const [todos, setTodos] = useState<TodoDraft[]>(
+    (station?.todos ?? []).map((t) => ({
+      id: t.id, text: t.text, date: t.due_date ?? "", time: t.due_time?.slice(0, 5) ?? "", endTime: t.due_end_time?.slice(0, 5) ?? "",
+      transport: t.transport ?? "", logistics: t.logistics ?? "",
+    })),
   );
   const [files, setFiles] = useState<PickItem[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -163,7 +168,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         if (!t.id) {
           const { error } = await sb.from("station_todos").insert({ station_id: id!, trip_id: tripId, text: t.text, position: (i + 1) * 1000, ...schedule(t) });
           if (error) throw error;
-        } else if (!old || old.text !== t.text || old.position !== (i + 1) * 1000 || old.due_date !== schedule(t).due_date || (old.due_time?.slice(0, 5) ?? null) !== (schedule(t).due_time?.slice(0, 5) ?? null)) {
+        } else if (!old || old.text !== t.text || old.position !== (i + 1) * 1000 || JSON.stringify(pickSchedule(old)) !== JSON.stringify(schedule(t))) {
           const { error } = await sb.from("station_todos").update({ text: t.text, position: (i + 1) * 1000, ...schedule(t) }).eq("id", t.id);
           if (error) throw error;
         }
@@ -184,7 +189,20 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     }
   }
 
-  const schedule = (t: { date: string; time: string }) => ({ due_date: t.date || null, due_time: t.date && t.time ? t.time : null });
+  const schedule = (t: TodoDraft) => ({
+    due_date: t.date || null,
+    due_time: t.date && t.time ? t.time : null,
+    due_end_time: t.date && t.time && t.endTime ? t.endTime : null,
+    transport: t.transport || null,
+    logistics: t.logistics.trim() || null,
+  });
+  const pickSchedule = (o: Todo) => ({
+    due_date: o.due_date,
+    due_time: o.due_time?.slice(0, 5) ?? null,
+    due_end_time: o.due_end_time?.slice(0, 5) ?? null,
+    transport: o.transport,
+    logistics: o.logistics,
+  });
   const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
   const label = "mb-1 block text-xs font-medium text-slate-500";
   const kept = (station?.media ?? []).filter((m) => !removed.includes(m.id));
@@ -226,27 +244,56 @@ export default function StationFormModal({ tripId, station, position, onClose, o
                 />
                 <button type="button" aria-label="Remove to-do" onClick={() => setTodos(todos.filter((_, j) => j !== i))} className="px-2 text-xl text-red-500">×</button>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 pl-5">
+              <div className="mt-2 grid grid-cols-3 gap-2 pl-5">
                 <input
                   type="date"
                   aria-label="Activity date"
                   value={t.date}
                   onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))}
-                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:text-sm"
+                  className="col-span-3 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:col-span-1 sm:text-sm"
                 />
                 <input
                   type="time"
-                  aria-label="Activity time"
+                  aria-label="Start time"
                   value={t.time}
                   disabled={!t.date}
                   onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, time: e.target.value } : x)))}
                   className="min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base disabled:opacity-50 sm:text-sm"
                 />
+                <input
+                  type="time"
+                  aria-label="End time"
+                  value={t.endTime}
+                  disabled={!t.date || !t.time}
+                  onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, endTime: e.target.value } : x)))}
+                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base disabled:opacity-50 sm:text-sm"
+                />
+              </div>
+              <div className="mt-2 space-y-2 pl-5">
+                <select
+                  aria-label="How to get to this activity"
+                  value={t.transport}
+                  onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, transport: e.target.value as Transport | "" } : x)))}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:text-sm"
+                >
+                  <option value="">How to get here: —</option>
+                  {TRANSPORTS.map((m) => (
+                    <option key={m.id} value={m.id}>{m.emoji} {m.label}</option>
+                  ))}
+                </select>
+                <textarea
+                  aria-label="Walking and logistics"
+                  value={t.logistics}
+                  rows={2}
+                  placeholder="Walking & logistics, e.g. 5-min walk west to the canal dock"
+                  onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, logistics: e.target.value } : x)))}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:text-sm"
+                />
               </div>
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "" }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
+        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "", endTime: "", transport: "", logistics: "" }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
           + Add to-do
         </button>
 

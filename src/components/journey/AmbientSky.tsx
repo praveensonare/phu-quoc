@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { clamp, hourOf, phaseOf, rand, skyAt, type Weather } from "@/lib/sky";
+import { clamp, rand, skyAt, type Weather } from "@/lib/sky";
 import { useSmoothed } from "@/lib/useSmoothed";
 
 const r = (n: number) => Math.round(n * 100) / 100; // short numbers keep server and client markup identical
@@ -23,12 +23,9 @@ const DROPS = Array.from({ length: 70 }, (_, i) => ({
   dur: r(0.6 + rand(i + 19) * 0.5),
 }));
 
-/** Time-of-day label for the current journey progress. */
-export const useTimeOfDay = (progress: number) => phaseOf(hourOf(useSmoothed(progress)));
-
 /** Animated sky: sunrise → day → sunset → night, with sun/moon, stars, clouds, rain and sea. */
-export default function AmbientSky({ progress, weather }: { progress: number; weather: Weather }) {
-  const h = hourOf(useSmoothed(progress));
+export default function AmbientSky({ hour, weather }: { hour: number; weather: Weather }) {
+  const h = useSmoothed(hour);
   const sky = skyAt(h);
 
   const sunT = clamp((h - 5.9) / 12.8);
@@ -116,8 +113,8 @@ export default function AmbientSky({ progress, weather }: { progress: number; we
 }
 
 /** Soft time-of-day colour wash laid over the map while travelling. */
-export function TimeTint({ progress }: { progress: number }) {
-  const sky = skyAt(hourOf(useSmoothed(progress)));
+export function TimeTint({ hour }: { hour: number }) {
+  const sky = skyAt(useSmoothed(hour));
   return (
     <div
       className="pointer-events-none absolute inset-0 z-[21] mix-blend-multiply"

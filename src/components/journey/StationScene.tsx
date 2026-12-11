@@ -1,11 +1,11 @@
 "use client";
-import { formatEta } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Station } from "@/lib/types";
 import { slidesOf } from "@/lib/journeySlides";
 import { transportOf } from "@/lib/transport";
 import { stationStyle } from "../stationStyle";
 import StationTimes from "../StationTimes";
+import TodoTimeline from "../TodoTimeline";
 import PhotoFrame from "./PhotoFrame";
 import CinemaPlayer from "./CinemaPlayer";
 
@@ -36,10 +36,28 @@ export default function StationScene({
   // Timed slides (photos, notes, and the title card when there is no media).
   useEffect(() => {
     if (!playing || slide?.kind === "video") return;
-    const ms = !slide ? TITLE_MS : slide.kind === "note" ? NOTE_MS : IMAGE_MS;
+    const ms = !slide ? TITLE_MS : slide.kind === "note" ? NOTE_MS : slide.kind === "plan" ? Math.min(16000, 4500 + station.todos.length * 1300) : IMAGE_MS;
     const t = setTimeout(() => (i < slides.length - 1 ? setI(i + 1) : doneRef.current()), ms);
     return () => clearTimeout(t);
-  }, [playing, i, slide, slides.length]);
+  }, [playing, i, slide, slides.length, station.todos.length]);
+
+  // Long plans glide upward while their slide is showing, so everything can be read without touching.
+  const planRef = useRef<HTMLDivElement>(null);
+  const isPlan = slide?.kind === "plan";
+  useEffect(() => {
+    const el = planRef.current;
+    if (!isPlan || !playing || !el) return;
+    const total = Math.min(16000, 4500 + station.todos.length * 1300);
+    const start = performance.now() - (el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)) * total * 0.85;
+    let raf = 0;
+    const tick = (now: number) => {
+      const max = el.scrollHeight - el.clientHeight;
+      if (max > 0) el.scrollTop = Math.min(1, (now - start) / (total * 0.85)) * max;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlan, playing, station.todos.length]);
 
   const st = stationStyle(station, index);
   const how = transportOf(station.transport);
@@ -64,18 +82,13 @@ export default function StationScene({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={station.iconUrl} alt="" className="mx-auto mb-3 h-28 rounded-lg object-cover shadow-xl sm:h-40" />
             )}
-            {station.todos.length > 0 ? (
-              <ul className="space-y-1 text-left text-base sm:text-lg">
-                {station.todos.map((t) => (
-                  <li key={t.id}>
-                    ✔ {t.text}
-                    {t.due_date && <span className="ml-2 text-xs opacity-75">🗓 {formatEta(t.due_date, t.due_time)}</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>
-            )}
+            <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>
+          </div>
+        )}
+        {slide?.kind === "plan" && (
+          <div key={slide.id} ref={planRef} className="frame-in mt-16 max-h-[calc(100%-4rem)] w-[min(92vw,34rem)] sm:mt-0 sm:max-h-full overflow-y-auto rounded-2xl bg-black/35 px-4 py-3 text-white backdrop-blur sm:px-6 sm:py-4">
+            <p className="text-xs font-bold tracking-widest opacity-80">THE PLAN</p>
+            <TodoTimeline todos={station.todos} tone="stage" />
           </div>
         )}
         {slide?.kind === "image" && <PhotoFrame slide={slide} />}
