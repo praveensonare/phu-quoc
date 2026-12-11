@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const BUCKET = "trip-media";
+export const ICON_BUCKET = "station-icons";
 
 /** Shrinks large phone photos before upload (keeps GIFs / unsupported formats as-is). */
 async function compressImage(file: File, max = 1600): Promise<Blob> {

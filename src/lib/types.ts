@@ -15,5 +15,11 @@ export type Station = {
   description: string | null;
   lat: number | null;
   lng: number | null;
+  icon_path: string | null;
+  icon_credit: { author: string; license: string; source: string } | null;
+  eta_date: string | null;
+  eta_time: string | null;
+  last_activity_at: string | null;
+  iconUrl: string | null;
   media: Media[];
 };

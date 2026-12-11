@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "./supabase";
-import { BUCKET } from "./media";
+import { BUCKET, ICON_BUCKET } from "./media";
 import type { Station } from "./types";
 
 /** Stations of a trip in order, each with its media (signed URLs). */
@@ -24,6 +24,7 @@ export function useStations(tripId: string | undefined) {
     setStations(
       (st ?? []).map((s) => ({
         ...s,
+        iconUrl: s.icon_path ? sb.storage.from(ICON_BUCKET).getPublicUrl(s.icon_path).data.publicUrl : null,
         media: (md ?? []).filter((m) => m.station_id === s.id).map((m) => ({ ...m, url: urls.get(m.path) })),
       })),
     );

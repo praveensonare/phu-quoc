@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import Modal from "../Modal";
+import ImageCropper from "../travellers/ImageCropper";
+import IconPicker from "./IconPicker";
 import { getSupabase } from "@/lib/supabase";
 import { getPosition, type Coords } from "@/lib/geo";
 import { geocode } from "@/lib/geocode";
-import { uploadMedia, deleteMedia } from "@/lib/media";
+import { uploadMedia, deleteMedia, ICON_BUCKET } from "@/lib/media";
+import type { ImageHit } from "@/lib/imageSearch";
 import type { Station } from "@/lib/types";
 
 type Props = {
@@ -24,6 +27,14 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [source, setSource] = useState<"device" | "search" | "saved" | null>(station?.lat != null ? "saved" : null);
   const [geo, setGeo] = useState<"idle" | "busy" | "error">("idle");
   const [geoMsg, setGeoMsg] = useState("");
+  const [eta, setEta] = useState({ date: station?.eta_date ?? "", time: station?.eta_time?.slice(0, 5) ?? "" });
+  // icon: current preview, newly cropped blob, credit, crop-in-progress
+  const [iconPreview, setIconPreview] = useState<string | null>(station?.iconUrl ?? null);
+  const [iconBlob, setIconBlob] = useState<Blob | null>(null);
+  const [iconCredit, setIconCredit] = useState<Station["icon_credit"]>(station?.icon_credit ?? null);
+  const [iconRemoved, setIconRemoved] = useState(false);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [pendingCredit, setPendingCredit] = useState<Station["icon_credit"]>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
@@ -62,6 +73,30 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function pickHit(hit: ImageHit) {
+    setError("");
+    try {
+      const blob = await (await fetch(hit.thumb)).blob(); // same-origin blob so cropping is allowed
+      setPendingCredit({ author: hit.author, license: hit.license, source: hit.source });
+      setCropSrc(URL.createObjectURL(blob));
+    } catch {
+      setError("Could not load that photo. Try another or upload your own.");
+    }
+  }
+
+  function pickFile(file: File) {
+    setPendingCredit(null);
+    setCropSrc(URL.createObjectURL(file));
+  }
+
+  function iconCropped(blob: Blob) {
+    setIconBlob(blob);
+    setIconPreview(URL.createObjectURL(blob));
+    setIconCredit(pendingCredit);
+    setIconRemoved(false);
+    setCropSrc(null);
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const sb = getSupabase()!;
@@ -73,8 +108,26 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         setBusy("Finding location…");
         loc = (await geocode(name.trim())) ?? loc;
       }
+      let icon_path = station?.icon_path ?? null;
+      let icon_credit = station?.icon_credit ?? null;
+      if (iconBlob) {
+        setBusy("Uploading icon…");
+        const path = `${tripId}/${crypto.randomUUID()}.jpg`;
+        const { error } = await sb.storage.from(ICON_BUCKET).upload(path, iconBlob, { contentType: "image/jpeg" });
+        if (error) throw error;
+        if (icon_path) await sb.storage.from(ICON_BUCKET).remove([icon_path]);
+        icon_path = path;
+        icon_credit = iconCredit;
+      } else if (iconRemoved && icon_path) {
+        await sb.storage.from(ICON_BUCKET).remove([icon_path]);
+        icon_path = null;
+        icon_credit = null;
+      }
       setBusy("Saving…");
-      const fields = { name: name.trim(), description: description.trim() || null, lat: loc?.lat ?? null, lng: loc?.lng ?? null };
+      const fields = {
+        name: name.trim(), description: description.trim() || null, lat: loc?.lat ?? null, lng: loc?.lng ?? null,
+        icon_path, icon_credit, eta_date: eta.date || null, eta_time: eta.date && eta.time ? eta.time : null,
+      };
       let id = station?.id;
       if (station) {
         const { error } = await sb.from("stations").update(fields).eq("id", station.id);
@@ -105,6 +158,20 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const label = "mb-1 block text-xs font-medium text-slate-500";
   const kept = (station?.media ?? []).filter((m) => !removed.includes(m.id));
 
+  if (cropSrc) {
+    return (
+      <Modal title="Crop card icon" onClose={() => setCropSrc(null)}>
+        <ImageCropper
+          src={cropSrc}
+          shape="rect"
+          aspects={[{ label: "Square 1:1", value: 1 }, { label: "Landscape 4:3", value: 4 / 3 }]}
+          onDone={iconCropped}
+          onCancel={() => setCropSrc(null)}
+        />
+      </Modal>
+    );
+  }
+
   return (
     <Modal title={station ? `Edit ${station.name}` : "Add station"} onClose={onClose}>
       <form onSubmit={save}>
@@ -113,6 +180,24 @@ export default function StationFormModal({ tripId, station, position, onClose, o
 
         <label className={label}>Description (optional)</label>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
+
+        <label className={label}>Card icon</label>
+        {iconPreview && (
+          <div className="mb-2 flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={iconPreview} alt="" className="h-20 w-auto max-w-[8rem] rounded-lg object-cover ring-1 ring-slate-200" />
+            <button type="button" onClick={() => { setIconPreview(null); setIconBlob(null); setIconCredit(null); setIconRemoved(true); }} className="text-sm text-red-600">
+              Remove icon
+            </button>
+          </div>
+        )}
+        <IconPicker name={name} autoSearch={!station && !iconPreview} onPickHit={pickHit} onPickFile={pickFile} />
+
+        <label className={label}>ETA (local time at the place)</label>
+        <div className="mb-3 grid grid-cols-2 gap-2">
+          <input type="date" value={eta.date} onChange={(e) => setEta({ ...eta, date: e.target.value })} className={input.replace("mb-3 ", "")} />
+          <input type="time" value={eta.time} disabled={!eta.date} onChange={(e) => setEta({ ...eta, time: e.target.value })} className={input.replace("mb-3 ", "") + " disabled:opacity-50"} />
+        </div>
 
         <label className={label}>Location</label>
         <div className="mb-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-base sm:text-sm">

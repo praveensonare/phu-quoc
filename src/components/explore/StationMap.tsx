@@ -85,7 +85,9 @@ export default function StationMap({
       const color = s.kind === "start" ? "#059669" : s.kind === "finish" ? "#e11d48" : "#0d9488";
       const label = s.kind === "start" ? "S" : s.kind === "finish" ? "F" : String(i);
       L.marker([s.lat, s.lng], { icon: pin(label, color) })
-        .bindPopup(`<strong>${esc(s.name)}</strong>${s.description ? `<br/>${esc(s.description)}` : ""}`)
+        .bindPopup(
+          `${s.iconUrl ? `<img src="${esc(s.iconUrl)}" style="height:72px;border-radius:8px;margin-bottom:6px"/><br/>` : ""}<strong>${esc(s.name)}</strong>${s.description ? `<br/>${esc(s.description)}` : ""}`,
+        )
         .addTo(layer);
     });
 

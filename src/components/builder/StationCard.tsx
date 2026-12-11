@@ -1,11 +1,7 @@
 import type { Station } from "@/lib/types";
-
-const badge = (s: Station, n: number) =>
-  s.kind === "start"
-    ? { text: "START", cls: "bg-emerald-600" }
-    : s.kind === "finish"
-      ? { text: "FINISH", cls: "bg-rose-600" }
-      : { text: `#${n}`, cls: "bg-teal-600" };
+import { stationStyle } from "../stationStyle";
+import StationIcon from "../StationIcon";
+import StationTimes from "../StationTimes";
 
 export default function StationCard({
   station,
@@ -20,23 +16,33 @@ export default function StationCard({
   onDelete?: () => void;
   handle?: React.ReactNode;
 }) {
-  const b = badge(station, index);
+  const st = stationStyle(station, index);
+  const endpoint = station.kind !== "station";
   return (
-    <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:p-4">
+    <div className={`rounded-2xl p-3 shadow-sm sm:p-4 ${st.card} ${endpoint ? "shadow-md" : ""}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-1 items-start gap-2">
-        {handle}
-        <div className="min-w-0 flex-1">
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${b.cls}`}>{b.text}</span>
-          <h3 className="mt-2 break-words font-semibold text-slate-800">{station.name}</h3>
-          {station.description && <p className="text-sm text-slate-500">{station.description}</p>}
-          <p className="mt-1 text-xs text-slate-400">
-            {station.lat != null ? `📍 ${station.lat.toFixed(4)}, ${station.lng?.toFixed(4)}` : "📍 no location"} · 📎 {station.media.length}
-          </p>
-        </div>
+          {handle}
+          <StationIcon url={station.iconUrl} />
+          <div className="min-w-0 flex-1">
+            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${st.badge}`}>
+              {st.emoji} {st.label}
+            </span>
+            <h3 className={`mt-2 break-words font-semibold ${st.title}`}>{station.name}</h3>
+            {station.description && <p className="text-sm text-slate-600">{station.description}</p>}
+            <StationTimes station={station} />
+            <p className="mt-1 text-xs text-slate-400">
+              {station.lat != null ? `📍 ${station.lat.toFixed(4)}, ${station.lng?.toFixed(4)}` : "📍 no location"} · 📎 {station.media.length}
+            </p>
+            {station.icon_credit && (
+              <p className="mt-0.5 text-[10px] text-slate-400">
+                📷 <a href={station.icon_credit.source} target="_blank" rel="noreferrer" className="underline">{station.icon_credit.author}</a>, {station.icon_credit.license}
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex shrink-0 gap-2 text-sm">
-          <button onClick={onEdit} className="flex-1 rounded-lg bg-slate-100 px-4 py-2 hover:bg-slate-200 sm:flex-none sm:py-1">Edit</button>
+          <button onClick={onEdit} className="flex-1 rounded-lg bg-white/80 px-4 py-2 ring-1 ring-slate-200 hover:bg-white sm:flex-none sm:py-1">Edit</button>
           {onDelete && <button onClick={onDelete} className="flex-1 rounded-lg bg-red-50 px-4 py-2 text-red-600 hover:bg-red-100 sm:flex-none sm:py-1">Delete</button>}
         </div>
       </div>

@@ -64,14 +64,16 @@ console.log("\nProject is ready.");
 
 // 3. Apply migration once
 const query = (q) => api(`/v1/projects/${ref}/database/query`, { method: "POST", body: JSON.stringify({ query: q }) });
+// [file, SQL that returns true when the migration is already applied]
 const migrations = [
-  ["0001_trips_and_roles.sql", "public.trips"],
-  ["0002_stations_and_media.sql", "public.stations"],
-  ["0003_travellers.sql", "public.travellers"],
+  ["0001_trips_and_roles.sql", "select to_regclass('public.trips') is not null"],
+  ["0002_stations_and_media.sql", "select to_regclass('public.stations') is not null"],
+  ["0003_travellers.sql", "select to_regclass('public.travellers') is not null"],
+  ["0004_station_details.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='stations' and column_name='eta_date')"],
 ];
-for (const [file, table] of migrations) {
-  const [{ exists }] = await query(`select to_regclass('${table}') is not null as exists`);
-  if (exists) console.log(`${file}: already applied.`);
+for (const [file, check] of migrations) {
+  const [row] = await query(check);
+  if (Object.values(row)[0]) console.log(`${file}: already applied.`);
   else {
     await query(readFileSync(`supabase/migrations/${file}`, "utf8"));
     console.log(`${file}: applied.`);

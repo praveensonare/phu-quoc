@@ -15,7 +15,7 @@ type Props = {
 
 export default function TravellerModal({ tripId, traveller, nextPosition, onClose, onSaved }: Props) {
   const [name, setName] = useState(traveller?.name ?? "");
-  const [file, setFile] = useState<File | null>(null); // picked, being cropped
+  const [cropSrc, setCropSrc] = useState<string | null>(null); // picked, being cropped
   const [blob, setBlob] = useState<Blob | null>(null); // cropped, ready to upload
   const [preview, setPreview] = useState<string | null>(traveller?.photoUrl ?? null);
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
   function onCropped(b: Blob) {
     setBlob(b);
     setPreview(URL.createObjectURL(b));
-    setFile(null);
+    setCropSrc(null);
   }
 
   async function save(e: React.FormEvent) {
@@ -65,8 +65,8 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
 
   return (
     <Modal title={traveller ? "Edit traveller" : "Add traveller"} onClose={onClose}>
-      {file ? (
-        <ImageCropper file={file} onDone={onCropped} onCancel={() => setFile(null)} />
+      {cropSrc ? (
+        <ImageCropper src={cropSrc} onDone={onCropped} onCancel={() => setCropSrc(null)} />
       ) : (
         <form onSubmit={save}>
           <div className="mb-4 flex flex-col items-center gap-3">
@@ -78,7 +78,7 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
             )}
             <label className="cursor-pointer rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-200">
               {preview ? "Change photo" : "Upload photo"}
-              <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && setFile(e.target.files[0])} />
+              <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && setCropSrc(URL.createObjectURL(e.target.files[0]))} />
             </label>
           </div>
           <label className="mb-1 block text-xs font-medium text-slate-500">Name</label>
