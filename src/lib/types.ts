@@ -1,3 +1,5 @@
+import type { Transport } from "./transport";
+
 export type Media = {
   id: string;
   station_id: string;
@@ -21,6 +23,7 @@ export type Station = {
   id: string;
   trip_id: string;
   kind: "start" | "station" | "finish";
+  transport: Transport; // how you get here from the previous station
   position: number;
   name: string;
   description: string | null;

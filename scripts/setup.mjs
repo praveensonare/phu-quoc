@@ -71,6 +71,7 @@ const migrations = [
   ["0003_travellers.sql", "select to_regclass('public.travellers') is not null"],
   ["0004_station_details.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='stations' and column_name='eta_date')"],
   ["0005_station_todos.sql", "select to_regclass('public.station_todos') is not null"],
+  ["0006_transport.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='stations' and column_name='transport')"],
 ];
 for (const [file, check] of migrations) {
   const [row] = await query(check);

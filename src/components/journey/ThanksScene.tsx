@@ -1,0 +1,43 @@
+import type { Traveller } from "@/lib/useTravellers";
+
+const LANTERNS = ["🏮", "✨", "🌺", "🏮", "⭐", "🌴", "✨", "🏮"];
+
+/** Closing scene. */
+export default function ThanksScene({
+  travellers, onReplay, onMap,
+}: {
+  travellers: Traveller[];
+  onReplay: () => void;
+  onMap: () => void;
+}) {
+  return (
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden px-4 text-center text-white drop-shadow-lg">
+      {LANTERNS.map((l, i) => (
+        <span key={i} className="absolute bottom-0 text-2xl opacity-0 sm:text-4xl" style={{ left: `${8 + i * 12}%`, animation: `float-up ${9 + (i % 3) * 2}s ${i * 0.9}s infinite ease-in` }}>{l}</span>
+      ))}
+      <h2 className="rise text-5xl font-bold sm:text-7xl">Thank you</h2>
+      <p className="rise mt-3 max-w-md text-base sm:text-xl" style={{ animationDelay: ".3s" }}>
+        for joining our Phú Quốc journey ✨
+      </p>
+      {travellers.length > 0 && (
+        <ul className="rise mt-6 flex max-w-lg flex-wrap justify-center gap-3" style={{ animationDelay: ".6s" }}>
+          {travellers.map((t) => (
+            <li key={t.id} className="flex flex-col items-center gap-1 text-xs sm:text-sm">
+              {t.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={t.photoUrl} alt="" className="h-12 w-12 rounded-full border-2 border-white object-cover shadow sm:h-16 sm:w-16" />
+              ) : (
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/25 sm:h-16 sm:w-16">👤</span>
+              )}
+              {t.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="rise relative z-10 mt-8 flex flex-wrap justify-center gap-3" style={{ animationDelay: ".9s" }}>
+        <button onClick={onReplay} className="rounded-full bg-white px-6 py-2.5 font-semibold text-teal-800 shadow-xl hover:bg-teal-50">↺ Watch again</button>
+        <button onClick={onMap} className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">🗺 Explore the map</button>
+      </div>
+    </div>
+  );
+}

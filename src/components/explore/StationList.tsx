@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { transportOf } from "@/lib/transport";
 import type { Station, Todo } from "@/lib/types";
 import { stationStyle } from "../stationStyle";
 import StationIcon from "../StationIcon";
@@ -16,13 +18,23 @@ export default function StationList({
   onSelect: (s: Station) => void;
   onOpenTodo: (s: Station, t: Todo) => void;
 }) {
+  // Keep the station being played in view.
+  useEffect(() => {
+    if (selectedId) document.getElementById(`st-${selectedId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selectedId]);
+
   return (
-    <ol className="space-y-2 sm:space-y-3">
+    <ol className="space-y-1">
       {stations.map((s, i) => {
         const st = stationStyle(s, i);
         const endpoint = s.kind !== "station";
         return (
-          <li key={s.id}>
+          <li key={s.id} id={`st-${s.id}`} className="scroll-mt-2">
+            {i > 0 && (
+              <p className="ml-5 flex items-center gap-1.5 border-l-2 border-dashed border-slate-300 py-1.5 pl-4 text-xs text-slate-500">
+                <span className="text-base">{transportOf(s.transport).emoji}</span> {transportOf(s.transport).label}
+              </p>
+            )}
             <div
               role="button"
               tabIndex={0}

@@ -7,6 +7,7 @@ import { deleteMedia, positionAfter } from "@/lib/media";
 import { useStations } from "@/lib/useStations";
 import type { Station, Todo } from "@/lib/types";
 import StationCard from "./StationCard";
+import TransportConnector from "./TransportConnector";
 import AddStationButton from "./AddStationButton";
 import StationFormModal from "./StationFormModal";
 import SortableItem from "./SortableItem";
@@ -73,8 +74,15 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
 
   if (loading) return <p className="text-slate-500">Loading…</p>;
 
-  const addAfter = (s: Station) =>
-    dirty ? null : <AddStationButton onClick={() => setForm({ position: positionAfter(full, full.indexOf(s)) })} />;
+  const addAfter = (s: Station) => {
+    const next = full[full.indexOf(s) + 1];
+    return (
+      <AddStationButton
+        onClick={dirty ? undefined : () => setForm({ position: positionAfter(full, full.indexOf(s)) })}
+        connector={next && !dirty ? <TransportConnector to={next} onChanged={reload} /> : undefined}
+      />
+    );
+  };
 
   return (
     <>

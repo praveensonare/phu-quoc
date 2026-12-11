@@ -4,6 +4,43 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { Media, Station } from "@/lib/types";
 import { allMedia } from "@/lib/stationMedia";
+import { transportOf, type TransportMode } from "@/lib/transport";
+
+type LL = [number, number];
+const ll = (s: Station): LL => [s.lat!, s.lng!];
+const isLoc = (s: Station) => s.lat != null && s.lng != null;
+
+/** Points from a to b; flights curve, everything else is a straight line. */
+function legPath(a: LL, b: LL, mode: TransportMode, n = 80): LL[] {
+  const mid: LL = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const dx = b[1] - a[1];
+  const dy = b[0] - a[0];
+  const ctrl: LL = mode.arc ? [mid[0] + dx * 0.22, mid[1] - dy * 0.22] : mid;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const u = 1 - t;
+    return [u * u * a[0] + 2 * u * t * ctrl[0] + t * t * b[0], u * u * a[1] + 2 * u * t * ctrl[1] + t * t * b[1]] as LL;
+  });
+}
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+const vehicle = (emoji: string) =>
+  L.divIcon({
+    className: "",
+    html: `<div style="width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #0d9488;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.5)">${emoji}</div>`,
+    iconSize: [46, 46],
+    iconAnchor: [23, 23],
+  });
+const modeBadge = (emoji: string) =>
+  L.divIcon({
+    className: "",
+    html: `<div style="width:24px;height:24px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${emoji}</div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
+
+export type MapMode = "browse" | "mini" | "travel";
+export type MapTravel = { from: Station; to: Station };
 
 const CARD_ZOOM = 15; // media cards appear at this zoom and closer
 const CARD = 56;
@@ -37,10 +74,20 @@ export default function StationMap({
   stations,
   focus,
   onOpenMedia,
+  mode = "browse",
+  active,
+  travel,
+  playing = true,
+  onTravelDone,
 }: {
   stations: Station[];
   focus?: Station;
   onOpenMedia: (m: Media, station: Station) => void;
+  mode?: MapMode;
+  active?: Station; // station the journey is currently at (mini mode)
+  travel?: MapTravel; // leg being animated (travel mode)
+  playing?: boolean;
+  onTravelDone?: () => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -48,6 +95,13 @@ export default function StationMap({
   const fitted = useRef(false);
   const openRef = useRef(onOpenMedia);
   const [zoom, setZoom] = useState(10);
+  const travelLayerRef = useRef<L.LayerGroup | null>(null);
+  const playingRef = useRef(playing);
+  const doneRef = useRef(onTravelDone);
+  useEffect(() => {
+    playingRef.current = playing;
+    doneRef.current = onTravelDone;
+  }, [playing, onTravelDone]);
 
   useEffect(() => {
     openRef.current = onOpenMedia;
@@ -55,20 +109,35 @@ export default function StationMap({
 
   // Create / destroy the map (safe under React Strict Mode double-mount).
   useEffect(() => {
-    const map = L.map(el.current!, { center: [10.2, 103.96], zoom: 10, scrollWheelZoom: true });
+    const map = L.map(el.current!, { center: [10.2, 103.96], zoom: 10, scrollWheelZoom: true, zoomControl: false, attributionControl: false });
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
+    L.control.attribution({ prefix: false }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
+    travelLayerRef.current = L.layerGroup().addTo(map);
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(el.current!);
     map.on("zoomend", () => setZoom(map.getZoom()));
     mapRef.current = map;
     fitted.current = false;
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
     };
   }, []);
+
+  // Zoom buttons only when browsing (the mini map and travel view are not for panning).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || mode !== "browse") return;
+    const z = L.control.zoom().addTo(map);
+    return () => {
+      z.remove();
+    };
+  }, [mode]);
 
   // Draw route, pins and (when zoomed in) media cards.
   useEffect(() => {
@@ -79,7 +148,12 @@ export default function StationMap({
 
     const located = stations.filter((s) => s.lat != null && s.lng != null);
     const path = located.map((s) => [s.lat!, s.lng!] as [number, number]);
-    if (path.length > 1) L.polyline(path, { color: "#0d9488", weight: 4, dashArray: "8 8" }).addTo(layer);
+    for (let i = 1; i < located.length; i++) {
+      const m = transportOf(located[i].transport);
+      const pts = legPath(ll(located[i - 1]), ll(located[i]), m);
+      L.polyline(pts, { color: m.color, weight: 4, opacity: 0.85, dashArray: m.dash ?? undefined }).addTo(layer);
+      L.marker(pts[Math.floor(pts.length / 2)], { icon: modeBadge(m.emoji), interactive: false }).addTo(layer);
+    }
 
     stations.forEach((s, i) => {
       if (s.lat == null || s.lng == null) return;
@@ -92,7 +166,7 @@ export default function StationMap({
         .addTo(layer);
     });
 
-    if (zoom >= CARD_ZOOM) {
+    if (zoom >= CARD_ZOOM && mode === "browse") {
       located.forEach((s) => {
         const items = allMedia(s).slice(0, 6);
         items.forEach((m, i) => {
@@ -108,7 +182,56 @@ export default function StationMap({
       if (path.length === 1) map.setView(path[0], 14);
       else map.fitBounds(L.latLngBounds(path).pad(0.15));
     }
-  }, [stations, zoom]);
+  }, [stations, zoom, mode]);
+
+  // Camera follows the journey: whole route in browse, the current station in mini mode.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || mode === "travel") return;
+    const t = setTimeout(() => {
+      map.invalidateSize();
+      if (mode === "mini" && active && isLoc(active)) map.setView(ll(active), 14, { animate: false });
+      else {
+        const pts = stations.filter(isLoc).map(ll);
+        if (pts.length > 1) map.fitBounds(L.latLngBounds(pts).pad(0.15), { animate: false });
+      }
+    }, 60);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, active?.id, stations.length]);
+
+  // Animate a vehicle along the leg from one station to the next.
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = travelLayerRef.current;
+    if (!map || !layer || mode !== "travel" || !travel || !isLoc(travel.from) || !isLoc(travel.to)) return;
+    const m = transportOf(travel.to.transport);
+    const pts = legPath(ll(travel.from), ll(travel.to), m);
+    map.invalidateSize();
+    map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 16, animate: false });
+    const trail = L.polyline([pts[0]], { color: m.color, weight: 7, opacity: 0.95 }).addTo(layer);
+    const car = L.marker(pts[0], { icon: vehicle(m.emoji), zIndexOffset: 1000, interactive: false }).addTo(layer);
+    const total = m.seconds * 1000;
+    const HOLD = 700;
+    let elapsed = 0;
+    let last = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      if (playingRef.current) elapsed += now - last;
+      last = now;
+      const e = ease(Math.min(1, elapsed / total));
+      const k = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));
+      trail.setLatLngs(pts.slice(0, k + 1));
+      car.setLatLng(pts[k]);
+      if (elapsed >= total + HOLD) doneRef.current?.();
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      layer.clearLayers();
+    };
+  }, [mode, travel?.from.id, travel?.to.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fly to the station picked in the list.
   useEffect(() => {

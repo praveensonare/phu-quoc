@@ -9,7 +9,7 @@ export default function ExplorePage() {
     <main className="flex h-dvh flex-col bg-slate-50">
       <header className="flex items-center justify-between gap-2 bg-teal-700 px-4 py-3 text-white sm:px-6">
         <Link href="/" className="shrink-0 text-sm hover:underline">← Home</Link>
-        <h1 className="truncate font-semibold">Itinerary roadmap</h1>
+        <h1 className="truncate font-semibold">Our journey</h1>
         <AuthButton />
       </header>
       <ExploreView />

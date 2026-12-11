@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { Transport } from "@/lib/transport";
+import TransportPicker from "./TransportPicker";
 import Modal from "../Modal";
 import ImageCropper from "../travellers/ImageCropper";
 import IconPicker from "./IconPicker";
@@ -27,6 +29,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [source, setSource] = useState<"device" | "search" | "saved" | null>(station?.lat != null ? "saved" : null);
   const [geo, setGeo] = useState<"idle" | "busy" | "error">("idle");
   const [geoMsg, setGeoMsg] = useState("");
+  const [transport, setTransport] = useState<Transport>(station?.transport ?? "car");
   const [eta, setEta] = useState({ date: station?.eta_date ?? "", time: station?.eta_time?.slice(0, 5) ?? "" });
   // icon: current preview, newly cropped blob, credit, crop-in-progress
   const [iconPreview, setIconPreview] = useState<string | null>(station?.iconUrl ?? null);
@@ -129,7 +132,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
       setBusy("Saving…");
       const fields = {
         name: name.trim(), description: description.trim() || null, lat: loc?.lat ?? null, lng: loc?.lng ?? null,
-        icon_path, icon_credit, eta_date: eta.date || null, eta_time: eta.date && eta.time ? eta.time : null,
+        icon_path, icon_credit, transport, eta_date: eta.date || null, eta_time: eta.date && eta.time ? eta.time : null,
       };
       let id = station?.id;
       if (station) {
@@ -233,6 +236,12 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         )}
         <IconPicker name={name} autoSearch={!station && !iconPreview} onPickHit={pickHit} onPickFile={pickFile} />
 
+        {station?.kind !== "start" && (
+          <>
+            <label className={label}>How do you get here from the previous station?</label>
+            <div className="mb-3"><TransportPicker value={transport} onChange={setTransport} /></div>
+          </>
+        )}
         <label className={label}>ETA (local time at the place)</label>
         <div className="mb-3 grid grid-cols-2 gap-2">
           <input type="date" value={eta.date} onChange={(e) => setEta({ ...eta, date: e.target.value })} className={input.replace("mb-3 ", "")} />

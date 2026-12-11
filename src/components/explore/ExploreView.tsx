@@ -2,12 +2,18 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import Link from "next/link";
+import { trip as fallback } from "@/data/trip";
+import { formatRange } from "@/lib/formatDates";
 import { useTrip } from "@/lib/useTrip";
 import { useStations } from "@/lib/useStations";
+import { useTravellers } from "@/lib/useTravellers";
 import type { Media, Station, Todo } from "@/lib/types";
 import StationList from "./StationList";
 import MediaViewer from "./MediaViewer";
 import TodoModal from "../TodoModal";
+import JourneyStage from "../journey/JourneyStage";
+import { useJourney } from "../journey/useJourney";
+import type { MapMode } from "./StationMap";
 
 // Leaflet needs the browser, so skip server rendering.
 const StationMap = dynamic(() => import("./StationMap"), {
@@ -18,9 +24,21 @@ const StationMap = dynamic(() => import("./StationMap"), {
 export default function ExploreView() {
   const { trip, isAdmin } = useTrip();
   const { stations, loading, reload } = useStations(trip?.id);
+  const { travellers } = useTravellers(trip?.id);
+  const j = useJourney(stations);
   const [openTodo, setOpenTodo] = useState<{ stationId: string; todoId: string }>();
-  const [focus, setFocus] = useState<Station>();
   const [viewing, setViewing] = useState<{ media: Media; station: Station }>();
+
+  const mapMode: MapMode = j.scene === "map" ? "browse" : j.mapTravel ? "travel" : "mini";
+  const mapClass =
+    mapMode === "browse"
+      ? "absolute inset-0 z-0"
+      : mapMode === "travel"
+        ? "absolute inset-0 z-20"
+        : `absolute right-2 top-2 z-20 h-28 w-28 overflow-hidden rounded-2xl border-2 border-white/80 shadow-2xl pointer-events-none transition-opacity sm:right-3 sm:top-3 sm:h-36 sm:w-48 ${
+            j.scene === "station" ? "opacity-100" : "opacity-0"
+          }`;
+  const current = j.scene === "map" || j.scene === "intro" || j.scene === "thanks" ? undefined : stations[j.index];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -30,19 +48,42 @@ export default function ExploreView() {
             ✎ Add / reorder stations
           </Link>
         )}
+        {j.scene === "map" && stations.length > 0 && (
+          <button onClick={() => j.begin(0)} className="mb-3 w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-500">
+            ▶ Play the journey
+          </button>
+        )}
         {loading ? (
           <p className="text-slate-500">Loading stations…</p>
         ) : (
           <StationList
             stations={stations}
-            selectedId={focus?.id}
-            onSelect={setFocus}
+            selectedId={current?.id}
+            onSelect={(s: Station) => j.begin(stations.indexOf(s))}
             onOpenTodo={(s: Station, t: Todo) => setOpenTodo({ stationId: s.id, todoId: t.id })}
           />
         )}
       </aside>
-      <div className="order-1 h-[45dvh] shrink-0 md:order-2 md:h-auto md:min-h-0 md:flex-1">
-        <StationMap stations={stations} focus={focus} onOpenMedia={(media, station) => setViewing({ media, station })} />
+      <div className="relative order-1 h-[58dvh] shrink-0 overflow-hidden bg-slate-900 md:order-2 md:h-auto md:min-h-0 md:flex-1">
+        <JourneyStage
+          j={j}
+          stations={stations}
+          travellers={travellers}
+          title={trip?.title ?? fallback.title}
+          dates={trip ? formatRange(trip.start_date, trip.end_date) : fallback.dates}
+          location={trip?.location ?? fallback.location}
+        />
+        <div className={mapClass}>
+          <StationMap
+            stations={stations}
+            mode={mapMode}
+            active={current}
+            travel={j.mapTravel && j.from && j.to ? { from: j.from, to: j.to } : undefined}
+            playing={j.playing}
+            onTravelDone={j.travelDone}
+            onOpenMedia={(media, station) => setViewing({ media, station })}
+          />
+        </div>
       </div>
       {(() => {
         const s = stations.find((x) => x.id === openTodo?.stationId);

@@ -1,0 +1,44 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { Slide } from "@/lib/journeySlides";
+
+/** Video on a dark "movie screen"; advances when it ends. */
+export default function CinemaPlayer({ slide, playing, onEnded }: { slide: Slide; playing: boolean; onEnded: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (!playing) return v.pause();
+    v.muted = muted;
+    // Browsers may block sound without a prior tap; fall back to muted playback.
+    v.play().catch(() => {
+      v.muted = true;
+      setMuted(true);
+      v.play().catch(() => {});
+    });
+  }, [playing, muted, slide.id]);
+
+  return (
+    <div className="cinema-in absolute inset-0 z-[25] flex flex-col items-center justify-center bg-black/95 px-2 sm:px-8">
+      <div className="w-full max-w-4xl overflow-hidden rounded-lg shadow-[0_0_90px_rgba(255,255,255,.1)] ring-1 ring-white/15">
+        <video
+          ref={ref}
+          key={slide.id}
+          src={slide.url}
+          playsInline
+          autoPlay
+          onEnded={onEnded}
+          onError={onEnded}
+          className="max-h-[56dvh] w-full bg-black"
+        />
+      </div>
+      {slide.caption && <p className="rise mt-4 max-w-xl text-center font-serif text-sm italic text-white/85 sm:text-lg">“{slide.caption}”</p>}
+      {slide.label && <p className="mt-1 text-xs text-white/50">✔ {slide.label}</p>}
+      <button onClick={() => setMuted((m) => !m)} className="absolute bottom-24 right-3 rounded-full bg-white/15 px-3 py-1.5 text-xs text-white backdrop-blur sm:right-6">
+        {muted ? "🔇 Sound off" : "🔊 Sound on"}
+      </button>
+    </div>
+  );
+}

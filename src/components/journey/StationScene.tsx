@@ -1,0 +1,87 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Station } from "@/lib/types";
+import { slidesOf } from "@/lib/journeySlides";
+import { transportOf } from "@/lib/transport";
+import { stationStyle } from "../stationStyle";
+import StationTimes from "../StationTimes";
+import PhotoFrame from "./PhotoFrame";
+import CinemaPlayer from "./CinemaPlayer";
+
+const IMAGE_MS = 5200;
+const NOTE_MS = 6500;
+const TITLE_MS = 6500;
+
+/** One station of the journey: title header + a slideshow of its photos, videos and notes. */
+export default function StationScene({
+  station, index, total, playing, onDone,
+}: {
+  station: Station;
+  index: number;
+  total: number;
+  playing: boolean;
+  onDone: () => void;
+}) {
+  const slides = useMemo(() => slidesOf(station), [station]);
+  const [i, setI] = useState(0);
+  const doneRef = useRef(onDone);
+  useEffect(() => {
+    doneRef.current = onDone;
+  }, [onDone]);
+
+  const slide = slides[i];
+  const advance = () => (i < slides.length - 1 ? setI(i + 1) : doneRef.current());
+
+  // Timed slides (photos, notes, and the title card when there is no media).
+  useEffect(() => {
+    if (!playing || slide?.kind === "video") return;
+    const ms = !slide ? TITLE_MS : slide.kind === "note" ? NOTE_MS : IMAGE_MS;
+    const t = setTimeout(() => (i < slides.length - 1 ? setI(i + 1) : doneRef.current()), ms);
+    return () => clearTimeout(t);
+  }, [playing, i, slide, slides.length]);
+
+  const st = stationStyle(station, index);
+  const how = transportOf(station.transport);
+  const cinema = slide?.kind === "video";
+
+  return (
+    <>
+      <div key={station.id} className="rise absolute inset-x-0 top-0 z-10 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6">
+        <p className="text-[11px] font-bold tracking-widest opacity-90 sm:text-xs">
+          {station.kind === "station" ? `STATION ${index} OF ${total - 2}` : `${st.emoji} ${st.label}`}
+          {station.kind !== "start" && <span className="ml-2 rounded-full bg-black/35 px-2 py-0.5 font-medium normal-case tracking-normal">{how.emoji} {how.label}</span>}
+        </p>
+        <h2 className="mt-1 text-2xl font-bold leading-tight sm:text-4xl">{station.name}</h2>
+        {station.description && <p className={`mt-1 line-clamp-2 text-sm opacity-90 sm:text-base ${slide ? "hidden sm:block" : ""}`}>{station.description}</p>}
+        <div className="mt-1 hidden text-xs sm:block [&_*]:!text-white/80"><StationTimes station={station} /></div>
+      </div>
+
+      <div className="absolute inset-0 z-10 flex items-center justify-center pb-24 pt-20 sm:pt-28">
+        {!slide && (
+          <div key="title" className="frame-in max-w-md rounded-2xl bg-black/30 p-5 text-center text-white backdrop-blur">
+            {station.iconUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={station.iconUrl} alt="" className="mx-auto mb-3 h-28 rounded-lg object-cover shadow-xl sm:h-40" />
+            )}
+            {station.todos.length > 0 ? (
+              <ul className="space-y-1 text-left text-base sm:text-lg">
+                {station.todos.map((t) => <li key={t.id}>✔ {t.text}</li>)}
+              </ul>
+            ) : (
+              <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>
+            )}
+          </div>
+        )}
+        {slide?.kind === "image" && <PhotoFrame slide={slide} />}
+        {slide?.kind === "note" && (
+          <blockquote key={slide.id} className="frame-in max-w-md rounded-2xl bg-black/30 p-6 text-center font-serif text-lg italic text-white backdrop-blur sm:text-2xl">
+            {slide.label && <p className="mb-2 text-xs not-italic opacity-70">✔ {slide.label}</p>}
+            “{slide.caption}”
+          </blockquote>
+        )}
+      </div>
+
+      {cinema && slide && <CinemaPlayer slide={slide} playing={playing} onEnded={advance} />}
+    </>
+  );
+}
