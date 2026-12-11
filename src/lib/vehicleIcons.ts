@@ -1,0 +1,57 @@
+import type { Transport } from "./transport";
+
+// Top-down vehicles drawn pointing UP (north); the map rotates them to the direction of travel.
+const WHITE = "#fff";
+const DARK = "#1e293b";
+const GLASS = "#bfe6ff";
+
+const art: Record<Transport, (c: string) => string> = {
+  plane: (c) => `
+    <path d="M32 2c2.4 0 3.8 2.6 3.8 6.4V22l22.4 14.4v6.4L35.8 36v12.6l6.2 4.6V59L32 56 22 59v-5.8l6.2-4.6V36L5.8 42.8v-6.4L28.2 22V8.4C28.2 4.6 29.6 2 32 2z" fill="${WHITE}" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="12" rx="2" ry="4" fill="${GLASS}"/>
+    <rect x="20" y="36" width="4" height="6" rx="2" fill="${c}"/><rect x="40" y="36" width="4" height="6" rx="2" fill="${c}"/>`,
+  car: (c) => `
+    <rect x="15" y="12" width="5" height="11" rx="2" fill="${DARK}"/><rect x="44" y="12" width="5" height="11" rx="2" fill="${DARK}"/>
+    <rect x="15" y="42" width="5" height="11" rx="2" fill="${DARK}"/><rect x="44" y="42" width="5" height="11" rx="2" fill="${DARK}"/>
+    <rect x="18" y="5" width="28" height="54" rx="12" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
+    <path d="M23 20c0-3 2-5 4-5h10c2 0 4 2 4 5l-2.4 8H25.4z" fill="${GLASS}"/>
+    <rect x="23" y="29" width="18" height="12" rx="3" fill="${WHITE}" opacity=".35"/>
+    <path d="M24.6 43h14.8l2 6c0 1.6-1 2.6-2.6 2.6H25.2c-1.6 0-2.6-1-2.6-2.6z" fill="${GLASS}"/>
+    <circle cx="24" cy="9" r="2.4" fill="#fde68a"/><circle cx="40" cy="9" r="2.4" fill="#fde68a"/>`,
+  cable_car: (c) => `
+    <line x1="32" y1="0" x2="32" y2="64" stroke="#475569" stroke-width="2.4"/>
+    <rect x="29" y="4" width="6" height="12" rx="2" fill="#475569"/>
+    <rect x="14" y="14" width="36" height="42" rx="9" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
+    <rect x="19" y="20" width="26" height="30" rx="5" fill="${GLASS}" opacity=".9"/>
+    <line x1="32" y1="20" x2="32" y2="50" stroke="${c}" stroke-width="2"/><line x1="19" y1="35" x2="45" y2="35" stroke="${c}" stroke-width="2"/>`,
+  walk: (c) => `
+    <path d="M32 2l7 9H25z" fill="${WHITE}" opacity=".95"/>
+    <ellipse cx="25.5" cy="24" rx="3.8" ry="6.6" fill="${DARK}"/><ellipse cx="38.5" cy="54" rx="3.8" ry="6.6" fill="${DARK}"/>
+    <ellipse cx="17" cy="33" rx="3.2" ry="8" fill="${c}" stroke="${WHITE}" stroke-width="1.6"/><ellipse cx="47" cy="46" rx="3.2" ry="8" fill="${c}" stroke="${WHITE}" stroke-width="1.6"/>
+    <ellipse cx="32" cy="39" rx="14" ry="7.5" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
+    <circle cx="32" cy="39" r="7.6" fill="#f1c9a5" stroke="${DARK}" stroke-width="1.6"/>
+    <path d="M24.4 39.6a7.6 7.6 0 0 0 15.2 0z" fill="${DARK}"/>`,
+  train: (c) => `
+    <path d="M22 60V16c0-8 4-13 10-13s10 5 10 13v44z" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
+    <path d="M25 18c0-4 3-8 7-8s7 4 7 8v5H25z" fill="${GLASS}"/>
+    <g fill="${GLASS}"><rect x="25" y="30" width="14" height="5" rx="1.5"/><rect x="25" y="38" width="14" height="5" rx="1.5"/><rect x="25" y="46" width="14" height="5" rx="1.5"/></g>
+    <circle cx="32" cy="6" r="2" fill="#fde68a"/>`,
+  buggy: (c) => `
+    <rect x="14" y="12" width="6" height="12" rx="2.4" fill="${DARK}"/><rect x="44" y="12" width="6" height="12" rx="2.4" fill="${DARK}"/>
+    <rect x="14" y="40" width="6" height="12" rx="2.4" fill="${DARK}"/><rect x="44" y="40" width="6" height="12" rx="2.4" fill="${DARK}"/>
+    <rect x="18" y="7" width="28" height="50" rx="10" fill="#f8fafc" stroke="${c}" stroke-width="2.4"/>
+    <rect x="21" y="22" width="22" height="30" rx="6" fill="${c}" stroke="${WHITE}" stroke-width="2"/>
+    <g stroke="${WHITE}" stroke-width="1.6" opacity=".8"><line x1="21" y1="30" x2="43" y2="30"/><line x1="21" y1="38" x2="43" y2="38"/><line x1="21" y1="46" x2="43" y2="46"/></g>
+    <rect x="23" y="12" width="18" height="6" rx="3" fill="${GLASS}"/><circle cx="25" cy="9" r="2" fill="#fde68a"/><circle cx="39" cy="9" r="2" fill="#fde68a"/>`,
+  cycle: (c) => `
+    <rect x="29.4" y="2" width="5.2" height="19" rx="2.6" fill="${DARK}"/><rect x="29.4" y="43" width="5.2" height="19" rx="2.6" fill="${DARK}"/>
+    <line x1="32" y1="14" x2="32" y2="52" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/>
+    <line x1="19" y1="17" x2="45" y2="17" stroke="${DARK}" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="32" cy="36" rx="9" ry="6.5" fill="${c}" stroke="${WHITE}" stroke-width="2"/>
+    <circle cx="32" cy="33" r="5.6" fill="#f1c9a5" stroke="${DARK}" stroke-width="1.8"/>
+    <line x1="21" y1="18" x2="27" y2="32" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/><line x1="43" y1="18" x2="37" y2="32" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`,
+};
+
+/** SVG markup for a vehicle in the mode's colour. */
+export const vehicleSvg = (id: Transport, color: string) =>
+  `<svg viewBox="0 0 64 64" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${art[id](color)}</svg>`;

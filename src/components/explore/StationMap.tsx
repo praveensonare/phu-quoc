@@ -5,6 +5,7 @@ import L from "leaflet";
 import type { Media, Station } from "@/lib/types";
 import { allMedia } from "@/lib/stationMedia";
 import { transportOf, type TransportMode } from "@/lib/transport";
+import { vehicleSvg } from "@/lib/vehicleIcons";
 
 type LL = [number, number];
 const ll = (s: Station): LL => [s.lat!, s.lng!];
@@ -24,12 +25,14 @@ function legPath(a: LL, b: LL, mode: TransportMode, n = 80): LL[] {
 }
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
-const vehicle = (emoji: string) =>
+const VEHICLE = 64;
+/** A top-down vehicle whose nose points up; `.veh` is rotated to the heading each frame. */
+const vehicle = (m: TransportMode) =>
   L.divIcon({
     className: "",
-    html: `<div style="width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #0d9488;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.5)">${emoji}</div>`,
-    iconSize: [46, 46],
-    iconAnchor: [23, 23],
+    html: `<div class="veh ${m.id === "walk" || m.id === "cycle" || m.id === "buggy" ? "veh-bob" : ""}" style="width:${VEHICLE}px;height:${VEHICLE}px;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45));will-change:transform">${vehicleSvg(m.id, m.color)}</div>`,
+    iconSize: [VEHICLE, VEHICLE],
+    iconAnchor: [VEHICLE / 2, VEHICLE / 2],
   });
 const modeBadge = (emoji: string) =>
   L.divIcon({
@@ -210,7 +213,10 @@ export default function StationMap({
     map.invalidateSize();
     map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 16, animate: false });
     const trail = L.polyline([pts[0]], { color: m.color, weight: 7, opacity: 0.95 }).addTo(layer);
-    const car = L.marker(pts[0], { icon: vehicle(m.emoji), zIndexOffset: 1000, interactive: false }).addTo(layer);
+    const car = L.marker(pts[0], { icon: vehicle(m), zIndexOffset: 1000, interactive: false }).addTo(layer);
+    const p0 = map.latLngToContainerPoint(pts[0]);
+    const p1 = map.latLngToContainerPoint(pts[Math.min(4, pts.length - 1)]);
+    let heading = (Math.atan2(p1.x - p0.x, -(p1.y - p0.y)) * 180) / Math.PI;
     const total = m.seconds * 1000;
     const HOLD = 700;
     let elapsed = 0;
@@ -223,6 +229,16 @@ export default function StationMap({
       const k = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));
       trail.setLatLngs(pts.slice(0, k + 1));
       car.setLatLng(pts[k]);
+      // Point the nose along the path (looking a few steps ahead so curves stay smooth).
+      const a = map.latLngToContainerPoint(pts[k]);
+      const b = map.latLngToContainerPoint(pts[Math.min(k + 4, pts.length - 1)]);
+      if (Math.hypot(b.x - a.x, b.y - a.y) > 1.5) {
+        const target = (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180) / Math.PI;
+        const diff = ((target - heading + 540) % 360) - 180; // shortest turn
+        heading += diff * 0.35;
+      }
+      const el = car.getElement()?.querySelector<HTMLElement>(".veh");
+      if (el) el.style.transform = `rotate(${heading.toFixed(1)}deg)`;
       if (elapsed >= total + HOLD) doneRef.current?.();
       else raf = requestAnimationFrame(tick);
     };

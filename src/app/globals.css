@@ -57,3 +57,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .kenburns, .cloud, .frame-in { animation: none !important; }
 }
+@keyframes veh-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+.veh-bob > svg { animation: veh-bob .45s ease-in-out infinite; }
