@@ -34,7 +34,10 @@ export default function CinemaPlayer({ slide, playing, onEnded }: { slide: Slide
           className="max-h-[56dvh] w-full bg-black"
         />
       </div>
-      {slide.caption && <p className="rise mt-4 max-w-xl text-center font-serif text-sm italic text-white/85 sm:text-lg">“{slide.caption}”</p>}
+      {slide.title && <p className="rise mt-4 text-center text-base font-bold text-white sm:text-xl">{slide.title}</p>}
+      {slide.description && <p className="max-w-xl text-center text-xs text-white/75 sm:text-sm">{slide.description}</p>}
+      {slide.caption && <p className="rise mt-1 max-w-xl text-center font-serif text-sm italic text-white/85 sm:text-lg">“{slide.caption}”</p>}
+      {slide.when && <p className="mt-0.5 text-[11px] text-white/50">🗓 {slide.when}</p>}
       {slide.label && <p className="mt-1 text-xs text-white/50">✔ {slide.label}</p>}
       <button onClick={() => setMuted((m) => !m)} className="absolute bottom-24 right-3 rounded-full bg-white/15 px-3 py-1.5 text-xs text-white backdrop-blur sm:right-6">
         {muted ? "🔇 Sound off" : "🔊 Sound on"}

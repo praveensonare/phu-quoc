@@ -82,7 +82,9 @@ export default function StationScene({
         {slide?.kind === "note" && (
           <blockquote key={slide.id} className="frame-in max-w-md rounded-2xl bg-black/30 p-6 text-center font-serif text-lg italic text-white backdrop-blur sm:text-2xl">
             {slide.label && <p className="mb-2 text-xs not-italic opacity-70">✔ {slide.label}</p>}
+            {slide.title && <p className="mb-1 font-sans text-lg font-bold not-italic">{slide.title}</p>}
             “{slide.caption}”
+            {slide.when && <p className="mt-2 font-sans text-[11px] not-italic opacity-60">🗓 {slide.when}</p>}
           </blockquote>
         )}
       </div>

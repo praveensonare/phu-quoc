@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Transport } from "@/lib/transport";
-import FilePicker from "../FilePicker";
+import FilePicker, { type PickItem } from "../FilePicker";
+import { whereAmI } from "@/lib/capture";
 import TransportPicker from "./TransportPicker";
 import Modal from "../Modal";
 import ImageCropper from "../travellers/ImageCropper";
@@ -42,7 +43,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [todos, setTodos] = useState<{ id?: string; text: string; date: string; time: string }[]>(
     (station?.todos ?? []).map((t) => ({ id: t.id, text: t.text, date: t.due_date ?? "", time: t.due_time?.slice(0, 5) ?? "" })),
   );
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<PickItem[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -167,9 +168,13 @@ export default function StationFormModal({ tripId, station, position, onClose, o
           if (error) throw error;
         }
       }
-      for (let i = 0; i < files.length; i++) {
-        setBusy(`Uploading ${i + 1}/${files.length}…`);
-        await uploadMedia(sb, tripId, id!, files[i]);
+      if (files.length) {
+        const where = await whereAmI({ lat: loc?.lat ?? null, lng: loc?.lng ?? null }); // device GPS, else this station
+        for (let i = 0; i < files.length; i++) {
+          setBusy(`Uploading ${i + 1}/${files.length}…`);
+          const f = files[i];
+          await uploadMedia(sb, tripId, id!, f.file, { details: { title: f.title, description: f.description, stamp: f.stamp, where } });
+        }
       }
       onSaved();
       onClose();
@@ -298,7 +303,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
             ))}
           </ul>
         )}
-        <FilePicker files={files} onChange={setFiles} disabled={!!busy} />
+        <FilePicker items={files} onChange={setFiles} disabled={!!busy} />
 
         <button disabled={!!busy} className="mt-3 w-full rounded-lg bg-teal-600 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60">
           {busy || "Save station"}

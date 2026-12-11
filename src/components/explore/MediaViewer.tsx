@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Modal from "../Modal";
+import MediaMeta from "../MediaMeta";
 import { getSupabase } from "@/lib/supabase";
 import { BUCKET } from "@/lib/media";
 import { useUser } from "@/lib/useUser";
@@ -24,7 +25,8 @@ export default function MediaViewer({ media, title, onClose }: { media: Media; t
       ) : (
         <video src={media.url} controls autoPlay className="max-h-[65vh] w-full rounded-lg bg-black" />
       )}
-      {media.caption && <p className="mt-3 whitespace-pre-wrap text-slate-700">{media.caption}</p>}
+      <MediaMeta media={media} />
+      {media.caption && <p className="mt-2 whitespace-pre-wrap text-slate-700">{media.caption}</p>}
       <div className="mt-4 text-sm">
         {user ? (
           <button onClick={download} className="rounded-lg bg-teal-600 px-4 py-2 font-medium text-white hover:bg-teal-700">

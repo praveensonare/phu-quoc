@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { detailColumns, type Details } from "./capture";
 
 export const BUCKET = "trip-media";
 export const ICON_BUCKET = "station-icons";
@@ -26,7 +27,7 @@ export async function uploadMedia(
   tripId: string,
   stationId: string,
   file: File,
-  opts: { todoId?: string; caption?: string } = {},
+  opts: { todoId?: string; caption?: string; details?: Details } = {},
 ) {
   const isImage = file.type.startsWith("image/");
   const body = isImage ? await compressImage(file) : file;
@@ -43,6 +44,7 @@ export async function uploadMedia(
       path,
       todo_id: opts.todoId ?? null,
       caption: opts.caption || null,
+      ...detailColumns(opts.details ?? {}),
     });
   if (dbErr) throw dbErr;
 }

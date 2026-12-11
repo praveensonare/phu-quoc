@@ -6,6 +6,13 @@ export type Media = {
   kind: "image" | "video" | "note"; // note = caption only
   path: string | null;
   caption: string | null;
+  title: string | null;
+  description: string | null;
+  lat: number | null; // where it was captured (device GPS, else the station)
+  lng: number | null;
+  loc_source: "device" | "station" | null;
+  taken_date: string | null; // device-local date and time when it was added
+  taken_time: string | null;
   todo_id: string | null;
   created_at: string;
   url?: string; // short-lived signed URL
