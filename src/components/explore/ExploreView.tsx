@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTrip } from "@/lib/useTrip";
 import { useStations } from "@/lib/useStations";
-import type { Media, Station } from "@/lib/types";
+import type { Media, Station, Todo } from "@/lib/types";
 import StationList from "./StationList";
 import MediaViewer from "./MediaViewer";
+import TodoModal from "../TodoModal";
 
 // Leaflet needs the browser, so skip server rendering.
 const StationMap = dynamic(() => import("./StationMap"), {
@@ -16,7 +17,8 @@ const StationMap = dynamic(() => import("./StationMap"), {
 
 export default function ExploreView() {
   const { trip, isAdmin } = useTrip();
-  const { stations, loading } = useStations(trip?.id);
+  const { stations, loading, reload } = useStations(trip?.id);
+  const [openTodo, setOpenTodo] = useState<{ stationId: string; todoId: string }>();
   const [focus, setFocus] = useState<Station>();
   const [viewing, setViewing] = useState<{ media: Media; station: Station }>();
 
@@ -31,12 +33,22 @@ export default function ExploreView() {
         {loading ? (
           <p className="text-slate-500">Loading stations…</p>
         ) : (
-          <StationList stations={stations} selectedId={focus?.id} onSelect={setFocus} />
+          <StationList
+            stations={stations}
+            selectedId={focus?.id}
+            onSelect={setFocus}
+            onOpenTodo={(s: Station, t: Todo) => setOpenTodo({ stationId: s.id, todoId: t.id })}
+          />
         )}
       </aside>
       <div className="order-1 h-[45dvh] shrink-0 md:order-2 md:h-auto md:min-h-0 md:flex-1">
         <StationMap stations={stations} focus={focus} onOpenMedia={(media, station) => setViewing({ media, station })} />
       </div>
+      {(() => {
+        const s = stations.find((x) => x.id === openTodo?.stationId);
+        const t = s?.todos.find((x) => x.id === openTodo?.todoId);
+        return s && t ? <TodoModal station={s} todo={t} isAdmin={isAdmin} onClose={() => setOpenTodo(undefined)} onChanged={reload} /> : null;
+      })()}
       {viewing && <MediaViewer media={viewing.media} title={viewing.station.name} onClose={() => setViewing(undefined)} />}
     </div>
   );

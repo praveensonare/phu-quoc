@@ -11,7 +11,7 @@ export default function MediaViewer({ media, title, onClose }: { media: Media; t
   const [err, setErr] = useState("");
 
   async function download() {
-    const { data, error } = await getSupabase()!.storage.from(BUCKET).createSignedUrl(media.path, 60, { download: true });
+    const { data, error } = await getSupabase()!.storage.from(BUCKET).createSignedUrl(media.path!, 60, { download: true });
     if (error || !data) return setErr(error?.message ?? "Download failed");
     window.location.href = data.signedUrl;
   }
@@ -24,6 +24,7 @@ export default function MediaViewer({ media, title, onClose }: { media: Media; t
       ) : (
         <video src={media.url} controls autoPlay className="max-h-[65vh] w-full rounded-lg bg-black" />
       )}
+      {media.caption && <p className="mt-3 whitespace-pre-wrap text-slate-700">{media.caption}</p>}
       <div className="mt-4 text-sm">
         {user ? (
           <button onClick={download} className="rounded-lg bg-teal-600 px-4 py-2 font-medium text-white hover:bg-teal-700">

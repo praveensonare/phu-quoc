@@ -1,7 +1,9 @@
-import type { Station } from "@/lib/types";
+import type { Station, Todo } from "@/lib/types";
 import { stationStyle } from "../stationStyle";
 import StationIcon from "../StationIcon";
 import StationTimes from "../StationTimes";
+import TodoList from "../TodoList";
+import { allMedia } from "@/lib/stationMedia";
 
 export default function StationCard({
   station,
@@ -9,12 +11,14 @@ export default function StationCard({
   onEdit,
   onDelete,
   handle,
+  onOpenTodo,
 }: {
   station: Station;
   index: number;
   onEdit: () => void;
   onDelete?: () => void;
   handle?: React.ReactNode;
+  onOpenTodo: (todo: Todo) => void;
 }) {
   const st = stationStyle(station, index);
   const endpoint = station.kind !== "station";
@@ -31,8 +35,9 @@ export default function StationCard({
             <h3 className={`mt-2 break-words font-semibold ${st.title}`}>{station.name}</h3>
             {station.description && <p className="text-sm text-slate-600">{station.description}</p>}
             <StationTimes station={station} />
+            <TodoList station={station} onOpen={onOpenTodo} />
             <p className="mt-1 text-xs text-slate-400">
-              {station.lat != null ? `📍 ${station.lat.toFixed(4)}, ${station.lng?.toFixed(4)}` : "📍 no location"} · 📎 {station.media.length}
+              {station.lat != null ? `📍 ${station.lat.toFixed(4)}, ${station.lng?.toFixed(4)}` : "📍 no location"} · 📎 {allMedia(station).length}
             </p>
             {station.icon_credit && (
               <p className="mt-0.5 text-[10px] text-slate-400">

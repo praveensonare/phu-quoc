@@ -20,7 +20,13 @@ async function compressImage(file: File, max = 1600): Promise<Blob> {
 }
 
 /** Uploads to Storage and records the path in station_media. */
-export async function uploadMedia(sb: SupabaseClient, tripId: string, stationId: string, file: File) {
+export async function uploadMedia(
+  sb: SupabaseClient,
+  tripId: string,
+  stationId: string,
+  file: File,
+  opts: { todoId?: string; caption?: string } = {},
+) {
   const isImage = file.type.startsWith("image/");
   const body = isImage ? await compressImage(file) : file;
   const ext = isImage && body !== file ? "jpg" : (file.name.split(".").pop() || "bin").toLowerCase();
@@ -29,13 +35,21 @@ export async function uploadMedia(sb: SupabaseClient, tripId: string, stationId:
   if (error) throw error;
   const { error: dbErr } = await sb
     .from("station_media")
-    .insert({ station_id: stationId, trip_id: tripId, kind: isImage ? "image" : "video", path });
+    .insert({
+      station_id: stationId,
+      trip_id: tripId,
+      kind: isImage ? "image" : "video",
+      path,
+      todo_id: opts.todoId ?? null,
+      caption: opts.caption || null,
+    });
   if (dbErr) throw dbErr;
 }
 
-export async function deleteMedia(sb: SupabaseClient, items: { id: string; path: string }[]) {
+export async function deleteMedia(sb: SupabaseClient, items: { id: string; path: string | null }[]) {
   if (!items.length) return;
-  await sb.storage.from(BUCKET).remove(items.map((m) => m.path));
+  const paths = items.flatMap((m) => (m.path ? [m.path] : []));
+  if (paths.length) await sb.storage.from(BUCKET).remove(paths);
   await sb.from("station_media").delete().in("id", items.map((m) => m.id));
 }
 

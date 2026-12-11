@@ -1,16 +1,20 @@
-import type { Station } from "@/lib/types";
+import type { Station, Todo } from "@/lib/types";
 import { stationStyle } from "../stationStyle";
 import StationIcon from "../StationIcon";
 import StationTimes from "../StationTimes";
+import TodoList from "../TodoList";
+import { allMedia } from "@/lib/stationMedia";
 
 export default function StationList({
   stations,
   selectedId,
   onSelect,
+  onOpenTodo,
 }: {
   stations: Station[];
   selectedId?: string;
   onSelect: (s: Station) => void;
+  onOpenTodo: (s: Station, t: Todo) => void;
 }) {
   return (
     <ol className="space-y-2 sm:space-y-3">
@@ -19,9 +23,12 @@ export default function StationList({
         const endpoint = s.kind !== "station";
         return (
           <li key={s.id}>
-            <button
+            <div
+              role="button"
+              tabIndex={0}
               onClick={() => onSelect(s)}
-              className={`flex w-full gap-3 rounded-xl p-3 text-left ${st.card} ${selectedId === s.id ? "outline outline-3 outline-offset-2 outline-teal-400" : ""} ${endpoint ? "shadow-md" : "shadow-sm"}`}
+              onKeyDown={(e) => e.key === "Enter" && onSelect(s)}
+              className={`flex w-full cursor-pointer gap-3 rounded-xl p-3 text-left ${st.card} ${selectedId === s.id ? "outline outline-3 outline-offset-2 outline-teal-400" : ""} ${endpoint ? "shadow-md" : "shadow-sm"}`}
             >
               {s.iconUrl ? (
                 <StationIcon url={s.iconUrl} className="h-16" />
@@ -35,11 +42,12 @@ export default function StationList({
                 <p className={`font-semibold ${endpoint ? st.title : "text-slate-800"}`}>{s.name}</p>
                 {s.description && <p className="text-sm text-slate-600">{s.description}</p>}
                 <StationTimes station={s} />
+                <TodoList station={s} onOpen={(t) => onOpenTodo(s, t)} />
                 <p className="mt-1 text-xs text-slate-400">
-                  {s.lat == null && "no location · "}📎 {s.media.length}
+                  {s.lat == null && "no location · "}📎 {allMedia(s).length}
                 </p>
               </div>
-            </button>
+            </div>
           </li>
         );
       })}

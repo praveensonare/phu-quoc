@@ -1,9 +1,20 @@
 export type Media = {
   id: string;
   station_id: string;
-  kind: "image" | "video";
-  path: string;
+  kind: "image" | "video" | "note"; // note = caption only
+  path: string | null;
+  caption: string | null;
+  todo_id: string | null;
+  created_at: string;
   url?: string; // short-lived signed URL
+};
+
+export type Todo = {
+  id: string;
+  station_id: string;
+  text: string;
+  position: number;
+  media: Media[]; // entries added to this to-do (photos, videos, notes)
 };
 
 export type Station = {
@@ -21,5 +32,6 @@ export type Station = {
   eta_time: string | null;
   last_activity_at: string | null;
   iconUrl: string | null;
-  media: Media[];
+  media: Media[]; // station-level media
+  todos: Todo[];
 };

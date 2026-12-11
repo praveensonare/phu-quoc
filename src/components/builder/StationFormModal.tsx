@@ -35,6 +35,9 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [iconRemoved, setIconRemoved] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [pendingCredit, setPendingCredit] = useState<Station["icon_credit"]>(null);
+  const [todos, setTodos] = useState<{ id?: string; text: string }[]>(
+    (station?.todos ?? []).map((t) => ({ id: t.id, text: t.text })),
+  );
   const [files, setFiles] = useState<File[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
@@ -142,6 +145,24 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         id = data.id;
       }
       await deleteMedia(sb, (station?.media ?? []).filter((m) => removed.includes(m.id)));
+
+      // To-dos: add new, rename changed, delete removed (their media goes with them).
+      const clean = todos.map((t) => ({ ...t, text: t.text.trim() })).filter((t) => t.text);
+      const keepIds = clean.flatMap((t) => (t.id ? [t.id] : []));
+      const gone = (station?.todos ?? []).filter((t) => !keepIds.includes(t.id));
+      await deleteMedia(sb, gone.flatMap((t) => t.media));
+      if (gone.length) await sb.from("station_todos").delete().in("id", gone.map((t) => t.id));
+      for (let i = 0; i < clean.length; i++) {
+        const t = clean[i];
+        const old = station?.todos.find((o) => o.id === t.id);
+        if (!t.id) {
+          const { error } = await sb.from("station_todos").insert({ station_id: id!, trip_id: tripId, text: t.text, position: (i + 1) * 1000 });
+          if (error) throw error;
+        } else if (!old || old.text !== t.text || old.position !== (i + 1) * 1000) {
+          const { error } = await sb.from("station_todos").update({ text: t.text, position: (i + 1) * 1000 }).eq("id", t.id);
+          if (error) throw error;
+        }
+      }
       for (let i = 0; i < files.length; i++) {
         setBusy(`Uploading ${i + 1}/${files.length}…`);
         await uploadMedia(sb, tripId, id!, files[i]);
@@ -180,6 +201,25 @@ export default function StationFormModal({ tripId, station, position, onClose, o
 
         <label className={label}>Description (optional)</label>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
+
+        <label className={label}>To-do list (tap an item on the card to add photos, videos and notes)</label>
+        <ul className="mb-2 space-y-2">
+          {todos.map((t, i) => (
+            <li key={t.id ?? `new-${i}`} className="flex items-center gap-2">
+              <span className="text-teal-600">•</span>
+              <input
+                value={t.text}
+                onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                placeholder="e.g. Ride the cable car"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
+              />
+              <button type="button" aria-label="Remove to-do" onClick={() => setTodos(todos.filter((_, j) => j !== i))} className="px-2 text-xl text-red-500">×</button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => setTodos([...todos, { text: "" }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
+          + Add to-do
+        </button>
 
         <label className={label}>Card icon</label>
         {iconPreview && (
@@ -222,7 +262,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
           <ul className="mb-2 space-y-1 text-sm">
             {kept.map((m) => (
               <li key={m.id} className="flex items-center justify-between rounded bg-slate-50 px-2 py-1">
-                <span>{m.kind === "image" ? "🖼️" : "🎬"} {m.path.split("/").pop()}</span>
+                <span>{m.kind === "image" ? "🖼️" : "🎬"} {m.path?.split("/").pop()}</span>
                 <button type="button" onClick={() => setRemoved([...removed, m.id])} className="text-red-600">Remove</button>
               </li>
             ))}

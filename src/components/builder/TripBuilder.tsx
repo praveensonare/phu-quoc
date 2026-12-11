@@ -5,11 +5,12 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSo
 import { getSupabase } from "@/lib/supabase";
 import { deleteMedia, positionAfter } from "@/lib/media";
 import { useStations } from "@/lib/useStations";
-import type { Station } from "@/lib/types";
+import type { Station, Todo } from "@/lib/types";
 import StationCard from "./StationCard";
 import AddStationButton from "./AddStationButton";
 import StationFormModal from "./StationFormModal";
 import SortableItem from "./SortableItem";
+import TodoModal from "../TodoModal";
 
 type Form = { station: Station } | { position: number } | null;
 
@@ -18,6 +19,7 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
   const { stations, loading, reload } = useStations(tripId);
   const [form, setForm] = useState<Form>(null);
   const [order, setOrder] = useState<string[] | null>(null); // unsaved order of middle stations
+  const [openTodo, setOpenTodo] = useState<{ stationId: string; todoId: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -60,10 +62,14 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
   async function remove(s: Station) {
     if (!confirm(`Delete station "${s.name}" and its media?`)) return;
     const sb = getSupabase()!;
-    await deleteMedia(sb, s.media);
+    await deleteMedia(sb, [...s.media, ...s.todos.flatMap((t) => t.media)]);
     await sb.from("stations").delete().eq("id", s.id);
     reload();
   }
+
+  const open = (s: Station, t: Todo) => setOpenTodo({ stationId: s.id, todoId: t.id });
+  const todoStation = openTodo && stations.find((s) => s.id === openTodo.stationId);
+  const todoItem = todoStation?.todos.find((t) => t.id === openTodo?.todoId);
 
   if (loading) return <p className="text-slate-500">Loading…</p>;
 
@@ -89,7 +95,7 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
       <div>
         {start && (
           <Fragment>
-            <StationCard station={start} index={0} onEdit={() => setForm({ station: start })} />
+            <StationCard station={start} index={0} onEdit={() => setForm({ station: start })} onOpenTodo={(t) => open(start, t)} />
             {addAfter(start)}
           </Fragment>
         )}
@@ -99,7 +105,7 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
               <SortableItem key={s.id} id={s.id}>
                 {(handle) => (
                   <>
-                    <StationCard station={s} index={i + 1} handle={handle} onEdit={() => setForm({ station: s })} onDelete={() => remove(s)} />
+                    <StationCard station={s} index={i + 1} handle={handle} onEdit={() => setForm({ station: s })} onDelete={() => remove(s)} onOpenTodo={(t) => open(s, t)} />
                     {addAfter(s)}
                   </>
                 )}
@@ -107,9 +113,12 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
             ))}
           </SortableContext>
         </DndContext>
-        {finish && <StationCard station={finish} index={full.length - 1} onEdit={() => setForm({ station: finish })} />}
+        {finish && <StationCard station={finish} index={full.length - 1} onEdit={() => setForm({ station: finish })} onOpenTodo={(t) => open(finish, t)} />}
       </div>
 
+      {todoStation && todoItem && (
+        <TodoModal station={todoStation} todo={todoItem} isAdmin onClose={() => setOpenTodo(null)} onChanged={reload} />
+      )}
       {form && (
         <StationFormModal
           tripId={tripId}

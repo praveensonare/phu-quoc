@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { Media, Station } from "@/lib/types";
+import { allMedia } from "@/lib/stationMedia";
 
 const CARD_ZOOM = 15; // media cards appear at this zoom and closer
 const CARD = 56;
@@ -93,7 +94,7 @@ export default function StationMap({
 
     if (zoom >= CARD_ZOOM) {
       located.forEach((s) => {
-        const items = s.media.filter((m) => m.url).slice(0, 6);
+        const items = allMedia(s).slice(0, 6);
         items.forEach((m, i) => {
           L.marker([s.lat!, s.lng!], { icon: cardIcon(m, (i - (items.length - 1) / 2) * (CARD + 6)) })
             .on("click", () => openRef.current(m, s))
