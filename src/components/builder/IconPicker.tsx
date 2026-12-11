@@ -53,7 +53,11 @@ export default function IconPicker({
         </button>
         <label className="flex-1 cursor-pointer rounded-lg bg-slate-100 py-2.5 text-center hover:bg-slate-200">
           ⬆ Upload own
-          <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && onPickFile(e.target.files[0])} />
+          <input type="file" accept="image/*" hidden onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = ""; // so the gallery opens fresh next time
+              if (f) onPickFile(f);
+            }} />
         </label>
       </div>
       {state === "busy" && <p className="text-xs text-slate-500">Searching photos…</p>}

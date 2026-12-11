@@ -78,7 +78,11 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
             )}
             <label className="cursor-pointer rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-200">
               {preview ? "Change photo" : "Upload photo"}
-              <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && setCropSrc(URL.createObjectURL(e.target.files[0]))} />
+              <input type="file" accept="image/*" hidden onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = ""; // so the gallery opens fresh next time
+                if (f) setCropSrc(URL.createObjectURL(f));
+              }} />
             </label>
           </div>
           <label className="mb-1 block text-xs font-medium text-slate-500">Name</label>
