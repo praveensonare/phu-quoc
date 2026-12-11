@@ -2,7 +2,7 @@
 export const trip = {
   title: "Phu Quoc Trip",
   dates: "December 13, 2026 – December 17, 2026",
-  location: "Phu Quoc, Vietnam",
+  location: "Phú Quốc, Vietnam",
 };
 
 // Background blend: photos live in public/images/places/<id>.jpg (credits in credits.json).

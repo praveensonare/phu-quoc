@@ -10,7 +10,7 @@ export default function Hero() {
     <header className="relative flex min-h-dvh flex-col text-white">
       <PlaceBackground />
       <nav className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6 sm:py-5">
-        <span className="truncate text-sm font-semibold tracking-wide sm:text-base">🌴 {trip.location}</span>
+        <span className="truncate text-sm font-semibold tracking-wide sm:text-base">🌴 Family trip</span>
         <AuthButton />
       </nav>
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-8 px-4 pb-10 text-center sm:gap-10 sm:px-6 sm:pb-16">
