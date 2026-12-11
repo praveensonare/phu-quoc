@@ -162,7 +162,7 @@ export default function StationMap({
       if (s.lat == null || s.lng == null) return;
       const color = s.kind === "start" ? "#059669" : s.kind === "finish" ? "#e11d48" : "#0d9488";
       const label = s.kind === "start" ? "S" : s.kind === "finish" ? "F" : String(i);
-      L.marker([s.lat, s.lng], { icon: pin(label, color) })
+      L.marker([s.lat, s.lng], { icon: pin(label, color), zIndexOffset: active?.id === s.id ? 1000 : 0 })
         .bindPopup(
           `${s.iconUrl ? `<img src="${esc(s.iconUrl)}" style="height:72px;border-radius:8px;margin-bottom:6px"/><br/>` : ""}<strong>${esc(s.name)}</strong>${s.description ? `<br/>${esc(s.description)}` : ""}`,
         )
@@ -185,7 +185,7 @@ export default function StationMap({
       if (path.length === 1) map.setView(path[0], 14);
       else map.fitBounds(L.latLngBounds(path).pad(0.15));
     }
-  }, [stations, zoom, mode]);
+  }, [stations, zoom, mode, active?.id]);
 
   // Camera follows the journey: whole route in browse, the current station in mini mode.
   useEffect(() => {

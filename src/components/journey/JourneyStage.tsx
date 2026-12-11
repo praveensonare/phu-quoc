@@ -1,5 +1,7 @@
 "use client";
+import { useState } from "react";
 import type { Station } from "@/lib/types";
+import StationList from "../explore/StationList";
 import { useWeather } from "@/lib/useWeather";
 import type { Traveller } from "@/lib/useTravellers";
 import AmbientSky, { TimeTint } from "./AmbientSky";
@@ -15,8 +17,10 @@ type Journey = ReturnType<typeof useJourney>;
 
 /** Everything layered over the map: sky, the current scene and the controls. The map is a sibling. */
 export default function JourneyStage({
-  j, stations, travellers, title, dates, location,
+  j, stations, travellers, title, dates, location, full, onToggleFull,
 }: {
+  full: boolean;
+  onToggleFull: () => void;
   j: Journey;
   stations: Station[];
   travellers: Traveller[];
@@ -25,6 +29,7 @@ export default function JourneyStage({
   location: string;
 }) {
   const weather = useWeather();
+  const [stops, setStops] = useState(false);
   if (j.scene === "map") return null;
   const station = stations[j.index];
   const inTravel = j.scene === "travel";
@@ -46,7 +51,45 @@ export default function JourneyStage({
           <TravelHud from={j.from} to={j.to} />
         </>
       )}
-      {j.scene === "thanks" && <ThanksScene travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} />}
+      {j.scene === "thanks" && <ThanksScene travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
+
+      <div className="absolute right-2 top-2 z-30 flex gap-2 sm:right-3 sm:top-3">
+        {full && (
+          <button onClick={() => setStops(true)} aria-label="Show all stops" className="rounded-full bg-black/45 px-3 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black/60 sm:text-sm">
+            ☰<span className="hidden sm:inline"> Stops</span>
+          </button>
+        )}
+        <button
+          onClick={onToggleFull}
+          aria-label={full ? "Minimise the journey" : "Full screen"}
+          className="rounded-full bg-black/45 px-3 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black/60 sm:text-sm"
+        >
+          {full ? "⤡" : "⤢"}<span className="hidden sm:inline">{full ? " Minimise" : " Full screen"}</span>
+        </button>
+      </div>
+
+      {stops && (
+        <div className="absolute inset-0 z-[40] flex bg-black/50" onClick={() => setStops(false)}>
+          <div className="h-full w-[88%] max-w-sm overflow-y-auto bg-slate-50 p-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-semibold text-slate-800">Jump to a stop</h3>
+              <button onClick={() => setStops(false)} aria-label="Close" className="px-2 text-xl text-slate-500">✕</button>
+            </div>
+            <StationList
+              stations={stations}
+              selectedId={stations[j.index]?.id}
+              onSelect={(s: Station) => {
+                j.begin(stations.indexOf(s));
+                setStops(false);
+              }}
+              onOpenTodo={(s: Station) => {
+                j.begin(stations.indexOf(s));
+                setStops(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {j.scene !== "intro" && j.scene !== "thanks" && (
         <JourneyControls

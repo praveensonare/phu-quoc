@@ -19,7 +19,7 @@ export default function Modal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 p-3 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[4000] flex items-center justify-center bg-black/60 p-3 sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

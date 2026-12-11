@@ -39,7 +39,7 @@ export default function JourneyControls({
           <button onClick={onToggle} aria-label={playing ? "Pause" : "Play"} className={`${btn} !bg-white !text-teal-800`}>{playing ? "⏸" : "▶"}</button>
           <button onClick={onNext} aria-label="Next stop" className={btn}>⏭</button>
         </span>
-        <button onClick={onMap} className="shrink-0 rounded-full bg-black/35 px-3 py-1.5 text-xs backdrop-blur sm:text-sm">🗺 Map</button>
+        <button onClick={onMap} aria-label="Back to the map" className="shrink-0 rounded-full bg-black/35 px-3 py-1.5 text-xs backdrop-blur sm:text-sm">🗺<span className="hidden sm:inline"> Map</span></button>
       </div>
     </div>
   );
