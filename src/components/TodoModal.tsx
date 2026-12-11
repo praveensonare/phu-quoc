@@ -1,4 +1,5 @@
 "use client";
+import FilePicker from "./FilePicker";
 import { useState } from "react";
 import Modal from "./Modal";
 import { getSupabase } from "@/lib/supabase";
@@ -43,7 +44,6 @@ export default function TodoModal({
       }
       setCaption("");
       setFiles([]);
-      (document.getElementById("todo-files") as HTMLInputElement | null)?.form?.reset();
       onChanged();
     } catch (err) {
       setError((err as Error).message);
@@ -81,14 +81,7 @@ export default function TodoModal({
       {isAdmin && (
         <form onSubmit={add} className="border-t border-slate-200 pt-4">
           <label className="mb-1 block text-xs font-medium text-slate-500">Add photos / videos (optional)</label>
-          <input
-            id="todo-files"
-            type="file"
-            multiple
-            accept="image/*,video/*"
-            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-            className="mb-3 w-full text-sm"
-          />
+          <FilePicker files={files} onChange={setFiles} disabled={!!busy} />
           <label className="mb-1 block text-xs font-medium text-slate-500">Caption / note</label>
           <textarea
             value={caption}

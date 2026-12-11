@@ -13,6 +13,7 @@ async function compressImage(file: File, max = 1600): Promise<Blob> {
     c.width = Math.round(bmp.width * scale);
     c.height = Math.round(bmp.height * scale);
     c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
     return await new Promise((r) => c.toBlob((b) => r(b ?? file), "image/jpeg", 0.82));
   } catch {
     return file;

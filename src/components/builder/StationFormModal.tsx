@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Transport } from "@/lib/transport";
+import FilePicker from "../FilePicker";
 import TransportPicker from "./TransportPicker";
 import Modal from "../Modal";
 import ImageCropper from "../travellers/ImageCropper";
@@ -277,14 +278,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
             ))}
           </ul>
         )}
-        <input
-          type="file"
-          multiple
-          accept="image/*,video/*"
-          onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-          className="mb-1 w-full text-sm"
-        />
-        {files.length > 0 && <p className="mb-3 text-xs text-slate-500">{files.length} new file(s) will be uploaded</p>}
+        <FilePicker files={files} onChange={setFiles} disabled={!!busy} />
 
         <button disabled={!!busy} className="mt-3 w-full rounded-lg bg-teal-600 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60">
           {busy || "Save station"}
