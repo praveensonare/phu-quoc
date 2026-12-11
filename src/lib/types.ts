@@ -16,6 +16,8 @@ export type Todo = {
   station_id: string;
   text: string;
   position: number;
+  due_date: string | null; // when the activity happens (local date/time at the place)
+  due_time: string | null;
   media: Media[]; // entries added to this to-do (photos, videos, notes)
 };
 

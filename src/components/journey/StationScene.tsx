@@ -1,4 +1,5 @@
 "use client";
+import { formatEta } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Station } from "@/lib/types";
 import { slidesOf } from "@/lib/journeySlides";
@@ -65,7 +66,12 @@ export default function StationScene({
             )}
             {station.todos.length > 0 ? (
               <ul className="space-y-1 text-left text-base sm:text-lg">
-                {station.todos.map((t) => <li key={t.id}>✔ {t.text}</li>)}
+                {station.todos.map((t) => (
+                  <li key={t.id}>
+                    ✔ {t.text}
+                    {t.due_date && <span className="ml-2 text-xs opacity-75">🗓 {formatEta(t.due_date, t.due_time)}</span>}
+                  </li>
+                ))}
               </ul>
             ) : (
               <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>

@@ -1,4 +1,5 @@
 "use client";
+import { formatEta } from "@/lib/format";
 import FilePicker from "./FilePicker";
 import { useState } from "react";
 import Modal from "./Modal";
@@ -59,7 +60,10 @@ export default function TodoModal({
 
   return (
     <Modal title={todo.text} onClose={onClose} size="lg">
-      <p className="-mt-2 mb-4 text-sm text-slate-500">{station.name}</p>
+      <p className="-mt-2 mb-4 text-sm text-slate-500">
+        {station.name}
+        {todo.due_date && <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-teal-700">🗓 {formatEta(todo.due_date, todo.due_time)}</span>}
+      </p>
 
       {todo.media.length === 0 && <p className="mb-4 text-sm text-slate-500">Nothing added yet.</p>}
       <ul className="mb-4 space-y-4">

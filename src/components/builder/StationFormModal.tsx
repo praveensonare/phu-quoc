@@ -39,8 +39,8 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [iconRemoved, setIconRemoved] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [pendingCredit, setPendingCredit] = useState<Station["icon_credit"]>(null);
-  const [todos, setTodos] = useState<{ id?: string; text: string }[]>(
-    (station?.todos ?? []).map((t) => ({ id: t.id, text: t.text })),
+  const [todos, setTodos] = useState<{ id?: string; text: string; date: string; time: string }[]>(
+    (station?.todos ?? []).map((t) => ({ id: t.id, text: t.text, date: t.due_date ?? "", time: t.due_time?.slice(0, 5) ?? "" })),
   );
   const [files, setFiles] = useState<File[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -160,10 +160,10 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         const t = clean[i];
         const old = station?.todos.find((o) => o.id === t.id);
         if (!t.id) {
-          const { error } = await sb.from("station_todos").insert({ station_id: id!, trip_id: tripId, text: t.text, position: (i + 1) * 1000 });
+          const { error } = await sb.from("station_todos").insert({ station_id: id!, trip_id: tripId, text: t.text, position: (i + 1) * 1000, ...schedule(t) });
           if (error) throw error;
-        } else if (!old || old.text !== t.text || old.position !== (i + 1) * 1000) {
-          const { error } = await sb.from("station_todos").update({ text: t.text, position: (i + 1) * 1000 }).eq("id", t.id);
+        } else if (!old || old.text !== t.text || old.position !== (i + 1) * 1000 || old.due_date !== schedule(t).due_date || (old.due_time?.slice(0, 5) ?? null) !== (schedule(t).due_time?.slice(0, 5) ?? null)) {
+          const { error } = await sb.from("station_todos").update({ text: t.text, position: (i + 1) * 1000, ...schedule(t) }).eq("id", t.id);
           if (error) throw error;
         }
       }
@@ -179,6 +179,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     }
   }
 
+  const schedule = (t: { date: string; time: string }) => ({ due_date: t.date || null, due_time: t.date && t.time ? t.time : null });
   const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
   const label = "mb-1 block text-xs font-medium text-slate-500";
   const kept = (station?.media ?? []).filter((m) => !removed.includes(m.id));
@@ -206,22 +207,41 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         <label className={label}>Description (optional)</label>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
 
-        <label className={label}>To-do list (tap an item on the card to add photos, videos and notes)</label>
+        <label className={label}>To-do list with date &amp; time (tap an item on the card to add photos, videos and notes)</label>
         <ul className="mb-2 space-y-2">
           {todos.map((t, i) => (
-            <li key={t.id ?? `new-${i}`} className="flex items-center gap-2">
-              <span className="text-teal-600">•</span>
-              <input
-                value={t.text}
-                onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-                placeholder="e.g. Ride the cable car"
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
-              />
-              <button type="button" aria-label="Remove to-do" onClick={() => setTodos(todos.filter((_, j) => j !== i))} className="px-2 text-xl text-red-500">×</button>
+            <li key={t.id ?? `new-${i}`} className="rounded-xl bg-slate-50 p-2">
+              <div className="flex items-center gap-2">
+                <span className="text-teal-600">•</span>
+                <input
+                  value={t.text}
+                  onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                  placeholder="e.g. Ride the cable car"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm"
+                />
+                <button type="button" aria-label="Remove to-do" onClick={() => setTodos(todos.filter((_, j) => j !== i))} className="px-2 text-xl text-red-500">×</button>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 pl-5">
+                <input
+                  type="date"
+                  aria-label="Activity date"
+                  value={t.date}
+                  onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))}
+                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:text-sm"
+                />
+                <input
+                  type="time"
+                  aria-label="Activity time"
+                  value={t.time}
+                  disabled={!t.date}
+                  onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, time: e.target.value } : x)))}
+                  className="min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-base disabled:opacity-50 sm:text-sm"
+                />
+              </div>
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setTodos([...todos, { text: "" }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
+        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "" }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
           + Add to-do
         </button>
 
