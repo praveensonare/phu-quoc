@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Step } from "@/lib/journeySteps";
-import { slidesOf, slidesOfTodo } from "@/lib/journeySlides";
+import { slidesOf, slidesOfTodo, type Slide } from "@/lib/journeySlides";
 import { fmtWindow } from "@/lib/format";
 import { transportOf } from "@/lib/transport";
 import { stationStyle } from "../stationStyle";
@@ -66,10 +66,17 @@ export default function StationScene({
   const st = stationStyle(station, index);
   const how = transportOf(station.transport);
   const cinema = slide?.kind === "video";
+  // A stop with no photos of its own shows its card icon big, as a photo (instead of a small picture in an empty stage).
+  const iconUrl = todo ? todo.iconUrl : station.iconUrl;
+  const iconSlide: Slide | null =
+    !slide && iconUrl
+      ? { id: `icon-${step.id}`, kind: "image", url: iconUrl, title: todo ? todo.text : station.name, description: todo ? todo.logistics : station.description }
+      : null;
+  const photoUp = slide?.kind === "image" || slide?.kind === "video" || !!iconSlide;
 
   return (
     <>
-      <div key={step.id} className={`rise absolute inset-x-0 top-0 z-10 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6 ${playing && (slide?.kind === "image" || slide?.kind === "video") ? "max-sm:hidden" : ""}`}>
+      <div key={step.id} className={`rise absolute inset-x-0 top-0 z-20 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6 ${photoUp ? "bg-gradient-to-b from-black/60 via-black/30 to-transparent pb-8 sm:max-w-full sm:pb-10 sm:pr-40" : ""} ${playing && photoUp ? "max-sm:hidden" : ""}`}>
         {todo ? (
           <>
             <p className="text-[11px] font-bold tracking-widest opacity-90 sm:text-xs">
@@ -99,8 +106,9 @@ export default function StationScene({
         )}
       </div>
 
-      <div className={`absolute inset-0 z-10 flex items-center justify-center ${slide?.kind === "image" ? "p-1 sm:px-4 sm:pb-24 sm:pt-24" : "pb-24 pt-20 sm:pt-28"}`}>
-        {!slide && (
+      <div className={`absolute inset-0 z-10 flex items-center justify-center ${slide?.kind === "image" || iconSlide ? "p-1 sm:px-3 sm:pb-24 sm:pt-16" : "pb-24 pt-20 sm:pt-28"}`}>
+        {iconSlide && <PhotoFrame slide={iconSlide} captionPhoneOnly />}
+        {!slide && !iconSlide && (
           <div key="title" className="frame-in max-w-md rounded-2xl bg-black/30 p-5 text-center text-white backdrop-blur">
             {todo ? (
               <>

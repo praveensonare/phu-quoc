@@ -109,6 +109,43 @@ function cardIcon(m: Media, dx: number) {
   });
 }
 
+/** Positions along a path measured in screen pixels (for footprints). */
+function along(P: L.Point[]) {
+  const cum = [0];
+  for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y));
+  const total = cum[cum.length - 1];
+  const at = (d: number) => {
+    let i = 1;
+    while (i < cum.length - 1 && cum[i] < d) i++;
+    const seg = cum[i] - cum[i - 1] || 1;
+    const t = Math.min(1, Math.max(0, (d - cum[i - 1]) / seg));
+    const dx = P[i].x - P[i - 1].x;
+    const dy = P[i].y - P[i - 1].y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: P[i - 1].x + dx * t, y: P[i - 1].y + dy * t, heading: (Math.atan2(dx, -dy) * 180) / Math.PI, nx: dy / len, ny: -dx / len };
+  };
+  return { total, at, step: Math.max(16, Math.min(34, total / 14)) };
+}
+
+/** A footprint for the n-th step along the path (alternating feet). */
+function stepMarker(map: L.Map, a: ReturnType<typeof along>, n: number) {
+  const side = n % 2 ? 1 : -1;
+  const q = a.at(n * a.step);
+  const pos = map.containerPointToLatLng(L.point(q.x + q.nx * 5.5 * side, q.y + q.ny * 5.5 * side));
+  return L.marker(pos, { icon: footprint(q.heading, side < 0), interactive: false });
+}
+
+/** A leg that was already travelled, kept on the map: footprints for walking, a coloured line for everything else. */
+function drawTrace(map: L.Map, layer: L.LayerGroup, leg: { mode: TransportMode; pts: LL[] }) {
+  if (leg.mode.id === "walk") {
+    const a = along(leg.pts.map((p) => map.latLngToContainerPoint(p)));
+    for (let n = 1; n * a.step < a.total; n++) stepMarker(map, a, n).addTo(layer);
+  } else {
+    L.polyline(leg.pts, { color: "#fff", weight: 9, opacity: 0.55, lineCap: "round", lineJoin: "round" }).addTo(layer);
+    L.polyline(leg.pts, { color: leg.mode.color, weight: 5, opacity: 0.8, lineCap: "round", lineJoin: "round", dashArray: leg.mode.dash ?? undefined }).addTo(layer);
+  }
+}
+
 export default function StationMap({
   stations,
   focus,
@@ -137,6 +174,7 @@ export default function StationMap({
   const openRef = useRef(onOpenMedia);
   const [zoom, setZoom] = useState(10);
   const travelLayerRef = useRef<L.LayerGroup | null>(null);
+  const tracesRef = useRef<{ key: number; legs: { mode: TransportMode; pts: LL[] }[] }>({ key: -2, legs: [] }); // legs travelled so far, kept on the map
   const playingRef = useRef(playing);
   const doneRef = useRef(onTravelDone);
   const rateRef = useRef(rate);
@@ -283,6 +321,13 @@ export default function StationMap({
       const pts = resample(road ?? legPath(a, b, m), 160);
       map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: walking ? 18 : 17, animate: false });
 
+      // Earlier legs of this journey stay drawn; a jump to another place in the journey starts the trail afresh.
+      const k = Number(travel.key);
+      if (k !== tracesRef.current.key + 1) tracesRef.current.legs = [];
+      tracesRef.current.key = k;
+      tracesRef.current.legs.forEach((leg) => drawTrace(map, layer, leg));
+      let recorded = false;
+
       // Planned route: soft white casing with a dotted line, start dot and a labelled destination flag.
       L.polyline(pts, { color: "#fff", weight: 11, opacity: 0.8, lineCap: "round", lineJoin: "round" }).addTo(layer);
       L.polyline(pts, { color: m.color, weight: 3, opacity: 0.6, dashArray: "1 9", lineCap: "round" }).addTo(layer);
@@ -292,33 +337,11 @@ export default function StationMap({
       const trail = walking ? null : L.polyline([pts[0]], { color: m.color, weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(layer);
       const head = L.marker(pts[0], { icon: walking ? youDot() : vehicle(m), zIndexOffset: 1000, interactive: false }).addTo(layer);
 
-      // Walking leaves alternating footprints: positions are measured along the route in screen pixels.
-      const P = pts.map((p) => map.latLngToContainerPoint(p));
-      const cum = [0];
-      for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y));
-      const totalPx = cum[cum.length - 1];
-      const stepPx = Math.max(16, Math.min(34, totalPx / 14));
+      // Walking leaves alternating footprints, measured along the route in screen pixels.
+      const route = along(pts.map((p) => map.latLngToContainerPoint(p)));
       let steps = 0;
-      const at = (d: number) => {
-        let i = 1;
-        while (i < cum.length - 1 && cum[i] < d) i++;
-        const seg = cum[i] - cum[i - 1] || 1;
-        const t = Math.min(1, Math.max(0, (d - cum[i - 1]) / seg));
-        const x = P[i - 1].x + (P[i].x - P[i - 1].x) * t;
-        const y = P[i - 1].y + (P[i].y - P[i - 1].y) * t;
-        const dx = P[i].x - P[i - 1].x;
-        const dy = P[i].y - P[i - 1].y;
-        return { x, y, heading: (Math.atan2(dx, -dy) * 180) / Math.PI, nx: dy / (Math.hypot(dx, dy) || 1), ny: -dx / (Math.hypot(dx, dy) || 1) };
-      };
       const placeSteps = (travelled: number) => {
-        while ((steps + 1) * stepPx <= travelled && (steps + 1) * stepPx < totalPx) {
-          steps++;
-          const side = steps % 2 ? 1 : -1;
-          const q = at(steps * stepPx);
-          const off = 5.5 * side;
-          const pos = map.containerPointToLatLng(L.point(q.x + q.nx * off, q.y + q.ny * off));
-          L.marker(pos, { icon: footprint(q.heading, side < 0), interactive: false }).addTo(layer);
-        }
+        while ((steps + 1) * route.step <= travelled && (steps + 1) * route.step < route.total) stepMarker(map, route, ++steps).addTo(layer);
       };
 
       const p0 = map.latLngToContainerPoint(pts[0]);
@@ -335,7 +358,7 @@ export default function StationMap({
         const k = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));
         trail?.setLatLngs(pts.slice(0, k + 1));
         head.setLatLng(pts[k]);
-        if (walking) placeSteps(e * totalPx);
+        if (walking) placeSteps(e * route.total);
         else {
           // Point the nose along the path (looking a few steps ahead so curves stay smooth).
           const pa = map.latLngToContainerPoint(pts[k]);
@@ -347,6 +370,10 @@ export default function StationMap({
           }
           const el = head.getElement()?.querySelector<HTMLElement>(".veh");
           if (el) el.style.transform = `rotate(${heading.toFixed(1)}deg)`;
+        }
+        if (e >= 1 && !recorded) {
+          recorded = true;
+          tracesRef.current.legs.push({ mode: m, pts });
         }
         if (elapsed >= total + HOLD) doneRef.current?.();
         else raf = requestAnimationFrame(tick);

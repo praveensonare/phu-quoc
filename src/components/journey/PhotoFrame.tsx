@@ -1,22 +1,21 @@
 import type { Slide } from "@/lib/journeySlides";
 
 /** A photo in a gallery frame, drifting slowly (Ken Burns) with a caption card. */
-export default function PhotoFrame({ slide }: { slide: Slide }) {
+export default function PhotoFrame({ slide, captionPhoneOnly = false }: { slide: Slide; captionPhoneOnly?: boolean }) {
   return (
     <figure key={slide.id} className="frame-in flex h-full w-full flex-col items-center justify-center gap-2">
+      {/* Ambient backdrop: the same photo, enlarged and blurred across the whole stage, blending into the sky */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={slide.url} alt="" aria-hidden className="pointer-events-none absolute inset-0 -z-10 h-full w-full scale-125 object-cover opacity-55 blur-3xl saturate-125" />
       {slide.label && (
         <span className="shrink-0 rounded-full bg-black/40 px-3 py-1 text-xs font-medium text-white backdrop-blur sm:text-sm">✔ {slide.label}</span>
       )}
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-        <div className="flex max-h-full max-w-full bg-white p-1 shadow-[0_22px_60px_rgba(0,0,0,.5)] ring-1 ring-black/10 sm:p-2.5">
-          <div className="flex max-h-full max-w-full overflow-hidden bg-slate-300">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={slide.url} alt={slide.caption ?? ""} className="kenburns max-h-full max-w-full object-contain" />
-          </div>
-        </div>
+      <div className="min-h-0 w-full flex-1 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={slide.url} alt={slide.caption ?? ""} className="kenburns h-full w-full object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,.55)]" />
       </div>
       {(slide.title || slide.description || slide.caption || slide.when) && (
-        <figcaption className="rise max-w-2xl shrink-0 px-3 text-center text-white drop-shadow-lg">
+        <figcaption className={`rise max-w-2xl shrink-0 px-3 text-center text-white drop-shadow-lg ${captionPhoneOnly ? "sm:hidden" : ""}`}>
           {slide.title && <span className="block text-base font-bold sm:text-xl">{slide.title}</span>}
           {slide.description && <span className="block text-xs opacity-90 sm:text-sm">{slide.description}</span>}
           {slide.caption && <span className="block font-serif text-sm italic sm:text-base">“{slide.caption}”</span>}
