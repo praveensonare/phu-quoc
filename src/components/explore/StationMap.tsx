@@ -81,6 +81,7 @@ export default function StationMap({
   active,
   travel,
   playing = true,
+  rate = 1,
   onTravelDone,
 }: {
   stations: Station[];
@@ -90,6 +91,7 @@ export default function StationMap({
   active?: Station; // station the journey is currently at (mini mode)
   travel?: MapTravel; // leg being animated (travel mode)
   playing?: boolean;
+  rate?: number; // playback speed multiplier
   onTravelDone?: () => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -101,10 +103,12 @@ export default function StationMap({
   const travelLayerRef = useRef<L.LayerGroup | null>(null);
   const playingRef = useRef(playing);
   const doneRef = useRef(onTravelDone);
+  const rateRef = useRef(rate);
   useEffect(() => {
     playingRef.current = playing;
     doneRef.current = onTravelDone;
-  }, [playing, onTravelDone]);
+    rateRef.current = rate;
+  }, [playing, onTravelDone, rate]);
 
   useEffect(() => {
     openRef.current = onOpenMedia;
@@ -217,13 +221,13 @@ export default function StationMap({
     const p0 = map.latLngToContainerPoint(pts[0]);
     const p1 = map.latLngToContainerPoint(pts[Math.min(4, pts.length - 1)]);
     let heading = (Math.atan2(p1.x - p0.x, -(p1.y - p0.y)) * 180) / Math.PI;
-    const total = m.seconds * 1000;
+    const total = m.seconds * 1000; // in "normal-speed" milliseconds; elapsed advances `rate` times faster
     const HOLD = 700;
     let elapsed = 0;
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      if (playingRef.current) elapsed += now - last;
+      if (playingRef.current) elapsed += (now - last) * rateRef.current;
       last = now;
       const e = ease(Math.min(1, elapsed / total));
       const k = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));

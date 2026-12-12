@@ -15,8 +15,9 @@ const TITLE_MS = 6500;
 
 /** One station of the journey: title header + a slideshow of its photos, videos and notes. */
 export default function StationScene({
-  station, index, total, playing, onDone,
+  station, index, total, playing, rate, onDone,
 }: {
+  rate: number; // playback speed multiplier
   station: Station;
   index: number;
   total: number;
@@ -37,9 +38,9 @@ export default function StationScene({
   useEffect(() => {
     if (!playing || slide?.kind === "video") return;
     const ms = !slide ? TITLE_MS : slide.kind === "note" ? NOTE_MS : slide.kind === "plan" ? Math.min(16000, 4500 + station.todos.length * 1300) : IMAGE_MS;
-    const t = setTimeout(() => (i < slides.length - 1 ? setI(i + 1) : doneRef.current()), ms);
+    const t = setTimeout(() => (i < slides.length - 1 ? setI(i + 1) : doneRef.current()), ms / rate);
     return () => clearTimeout(t);
-  }, [playing, i, slide, slides.length, station.todos.length]);
+  }, [playing, i, slide, slides.length, station.todos.length, rate]);
 
   // Long plans glide upward while their slide is showing, so everything can be read without touching.
   const planRef = useRef<HTMLDivElement>(null);
@@ -47,7 +48,7 @@ export default function StationScene({
   useEffect(() => {
     const el = planRef.current;
     if (!isPlan || !playing || !el) return;
-    const total = Math.min(16000, 4500 + station.todos.length * 1300);
+    const total = Math.min(16000, 4500 + station.todos.length * 1300) / rate;
     const start = performance.now() - (el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)) * total * 0.85;
     let raf = 0;
     const tick = (now: number) => {
@@ -57,7 +58,7 @@ export default function StationScene({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [isPlan, playing, station.todos.length]);
+  }, [isPlan, playing, station.todos.length, rate]);
 
   const st = stationStyle(station, index);
   const how = transportOf(station.transport);

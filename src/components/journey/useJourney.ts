@@ -1,5 +1,13 @@
 "use client";
 import { useCallback, useState } from "react";
+
+/** Speed options relative to normal ("1×"), which itself runs 1.5× faster than the original pace. */
+export const SPEEDS = [
+  { label: "−2×", factor: 0.5 },
+  { label: "1×", factor: 1 },
+  { label: "2×", factor: 2 },
+] as const;
+const BASE_RATE = 1.5;
 import type { Station } from "@/lib/types";
 import { clamp, hourOf } from "@/lib/sky";
 
@@ -23,6 +31,8 @@ export const located = (s?: Station) => !!s && s.lat != null && s.lng != null;
 /** The journey's state machine: intro → (station → travel)* → thanks, or the plain map. */
 export function useJourney(stations: Station[]) {
   const [s, setS] = useState<State>({ scene: "intro", index: 0, playing: true });
+  const [speed, setSpeed] = useState(1); // index into SPEEDS
+  const rate = BASE_RATE * SPEEDS[speed].factor;
   const last = stations.length - 1;
 
   const begin = useCallback((i = 0) => setS({ scene: "station", index: Math.max(0, i), playing: true }), []);
@@ -46,7 +56,7 @@ export function useJourney(stations: Station[]) {
   const hour = s.scene === "intro" ? 5.6 : s.scene === "thanks" ? 20.6 : s.scene === "travel" ? at(s.index + 1) : at(s.index);
 
   return {
-    ...s, from, to, hour, last,
+    ...s, from, to, hour, last, speed, setSpeed, rate,
     mapTravel: s.scene === "travel" && located(from) && located(to),
     begin, stationDone, travelDone, next, prev, toggle, showMap,
   };

@@ -87,6 +87,11 @@ export default function ExploreView() {
         )}
       </aside>
       <div
+        // Tap or click anywhere on the journey display to pause / resume (buttons, links and fields keep their own action).
+        onClick={(e) => {
+          const playing = j.scene === "station" || j.scene === "travel";
+          if (playing && !(e.target as HTMLElement).closest("button, a, input, select, textarea, label, [role=button]")) j.toggle();
+        }}
         className={
           full
             ? "fixed inset-0 z-[3000] overflow-hidden bg-slate-900"
@@ -110,6 +115,7 @@ export default function ExploreView() {
             active={current}
             travel={j.mapTravel && j.from && j.to ? { from: j.from, to: j.to } : undefined}
             playing={j.playing}
+            rate={j.rate}
             onTravelDone={j.travelDone}
             onOpenMedia={(media, station) => setViewing({ media, station })}
           />

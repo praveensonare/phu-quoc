@@ -43,14 +43,19 @@ export default function JourneyStage({
         <IntroScene title={title} dates={dates} location={location} ready={stations.length > 0} onBegin={() => j.begin(0)} onMap={j.showMap} />
       )}
       {j.scene === "station" && station && (
-        <StationScene key={station.id} station={station} index={j.index} total={stations.length} playing={j.playing} onDone={j.stationDone} />
+        <StationScene key={station.id} station={station} index={j.index} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stationDone} />
       )}
-      {inTravel && !j.mapTravel && j.to && <TravelCard key={j.to.id} to={j.to} playing={j.playing} onDone={j.travelDone} />}
+      {inTravel && !j.mapTravel && j.to && <TravelCard key={j.to.id} to={j.to} playing={j.playing} rate={j.rate} onDone={j.travelDone} />}
       {j.mapTravel && j.from && j.to && (
         <>
           <TimeTint hour={j.hour} />
           <TravelHud from={j.from} to={j.to} />
         </>
+      )}
+      {!j.playing && (j.scene === "station" || j.scene === "travel") && (
+        <div className="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center">
+          <span className="rise rounded-full bg-black/55 px-5 py-3 text-base font-semibold text-white shadow-xl backdrop-blur">⏸ Paused · tap anywhere to resume</span>
+        </div>
       )}
       {j.scene === "thanks" && <ThanksScene travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
 
@@ -73,7 +78,13 @@ export default function JourneyStage({
       </div>
 
       {stops && (
-        <div className="absolute inset-0 z-[40] flex bg-black/50" onClick={() => setStops(false)}>
+        <div
+          className="absolute inset-0 z-[40] flex bg-black/50"
+          onClick={(e) => {
+            e.stopPropagation();
+            setStops(false);
+          }}
+        >
           <div className="h-full w-[88%] max-w-sm overflow-y-auto bg-slate-50 p-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-semibold text-slate-800">Jump to a stop</h3>
@@ -98,7 +109,7 @@ export default function JourneyStage({
       {j.scene !== "intro" && j.scene !== "thanks" && (
         <JourneyControls
           total={stations.length} index={Math.min(j.index + (inTravel ? 1 : 0), j.last)} playing={j.playing} hour={j.hour} weather={weather}
-          onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
+          speed={j.speed} onSpeed={j.setSpeed} onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
         />
       )}
     </>
