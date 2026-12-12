@@ -76,7 +76,13 @@ export default function StationScene({
               📍 {station.name.toUpperCase()} · ACTIVITY {subNo} OF {station.todos.length}
               <span className="ml-2 rounded-full bg-black/35 px-2 py-0.5 font-medium normal-case tracking-normal">{transportOf(todo.transport ?? "walk").emoji} {transportOf(todo.transport ?? "walk").label}</span>
             </p>
-            <h2 className="mt-1 text-2xl font-bold leading-tight sm:text-4xl">{todo.text}</h2>
+            <div className="mt-1 flex items-center gap-3">
+              {todo.iconUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={todo.iconUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover shadow-lg ring-2 ring-white/60 sm:h-16 sm:w-16" />
+              )}
+              <h2 className="text-2xl font-bold leading-tight sm:text-4xl">{todo.text}</h2>
+            </div>
             {todo.due_time && <p className="mt-1 text-sm font-semibold opacity-90">🕓 {fmtWindow(todo.due_time, todo.due_end_time)}</p>}
             {todo.logistics && slide && <p className="mt-1 line-clamp-2 hidden text-sm opacity-90 sm:block">{todo.logistics}</p>}
           </>

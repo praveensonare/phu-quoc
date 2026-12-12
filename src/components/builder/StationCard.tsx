@@ -44,6 +44,11 @@ export default function StationCard({
                 📷 <a href={station.icon_credit.source} target="_blank" rel="noreferrer" className="underline">{station.icon_credit.author}</a>, {station.icon_credit.license}
               </p>
             )}
+            {station.todos.filter((t) => t.icon_credit).map((t) => (
+              <p key={t.id} className="mt-0.5 text-[10px] text-slate-400">
+                📷 {t.text}: <a href={t.icon_credit!.source} target="_blank" rel="noreferrer" className="underline">{t.icon_credit!.author}</a>, {t.icon_credit!.license}
+              </p>
+            ))}
           </div>
         </div>
         <div className="flex shrink-0 gap-2 text-sm">

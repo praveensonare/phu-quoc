@@ -20,7 +20,7 @@ export default function TodoTimeline({
         const day = t.due_date && t.due_date !== prevDay ? t.due_date : null;
         const when = fmtWindow(t.due_time, t.due_end_time);
         const how = t.transport ? transportOf(t.transport) : null;
-        const body = (
+        const text = (
           <>
             <span className="flex flex-wrap items-baseline gap-x-2">
               {when && (
@@ -36,6 +36,15 @@ export default function TodoTimeline({
               </span>
             )}
           </>
+        );
+        const body = t.iconUrl ? (
+          <span className="flex items-start gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={t.iconUrl} alt="" className={`h-12 w-12 shrink-0 rounded-lg object-cover shadow-sm sm:h-14 sm:w-14 ${stage ? "ring-2 ring-white/50" : "ring-1 ring-slate-200"}`} />
+            <span className="min-w-0 flex-1">{text}</span>
+          </span>
+        ) : (
+          text
         );
         return [
           day && (

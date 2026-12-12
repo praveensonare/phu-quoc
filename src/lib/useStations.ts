@@ -31,7 +31,11 @@ export function useStations(tripId: string | undefined) {
         media: (md ?? []).filter((m) => m.station_id === s.id && !m.todo_id && m.kind !== "note").map(withUrl),
         todos: (td ?? [])
           .filter((t) => t.station_id === s.id)
-          .map((t) => ({ ...t, media: (md ?? []).filter((m) => m.todo_id === t.id).map(withUrl) })),
+          .map((t) => ({
+            ...t,
+            iconUrl: t.icon_path ? sb.storage.from(ICON_BUCKET).getPublicUrl(t.icon_path).data.publicUrl : null,
+            media: (md ?? []).filter((m) => m.todo_id === t.id).map(withUrl),
+          })),
       })),
     );
     setLoading(false);

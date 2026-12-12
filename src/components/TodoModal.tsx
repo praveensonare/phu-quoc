@@ -71,6 +71,10 @@ export default function TodoModal({
 
   return (
     <Modal title={todo.text} onClose={onClose} size="lg">
+      {todo.iconUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={todo.iconUrl} alt="" className="-mt-1 mb-3 h-24 w-24 rounded-xl object-cover shadow ring-1 ring-slate-200" />
+      )}
       <p className="-mt-2 mb-4 text-sm text-slate-500">
         {station.name}
         {todo.due_date && (

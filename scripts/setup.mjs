@@ -76,6 +76,7 @@ const migrations = [
   ["0008_media_details.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='station_media' and column_name='taken_date')"],
   ["0009_todo_itinerary.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='station_todos' and column_name='logistics')"],
   ["0010_substations.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='station_todos' and column_name='lat')"],
+  ["0011_todo_icons.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='station_todos' and column_name='icon_path')"],
 ];
 for (const [file, check] of migrations) {
   const [row] = await query(check);

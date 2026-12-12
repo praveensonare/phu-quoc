@@ -30,6 +30,9 @@ export type Todo = {
   due_end_time: string | null; // end of the time window
   transport: Transport | null; // how you get to this activity from the previous one
   logistics: string | null; // walking directions / practical notes
+  icon_path: string | null; // card icon in the station-icons bucket
+  icon_credit: { author: string; license: string; source: string } | null;
+  iconUrl: string | null;
   media: Media[]; // entries added to this to-do (photos, videos, notes)
 };
 
