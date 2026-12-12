@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import HomeLink from "@/components/HomeLink";
 import AuthButton from "@/components/AuthButton";
 import TripBuilder from "@/components/builder/TripBuilder";
 import { useTrip } from "@/lib/useTrip";
@@ -16,7 +16,7 @@ export default function BuilderPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <header className="flex items-center justify-between gap-2 bg-teal-700 px-4 py-3 text-white sm:px-6">
-        <Link href="/" className="shrink-0 text-sm hover:underline">← Home</Link>
+        <HomeLink />
         <h1 className="truncate font-semibold">Trip builder</h1>
         <AuthButton />
       </header>

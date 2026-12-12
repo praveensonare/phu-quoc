@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 /** Opening card: sunrise over the title, with a Begin button. */
 export default function IntroScene({
   title, dates, location, ready, onBegin, onMap,
@@ -13,7 +11,6 @@ export default function IntroScene({
 }) {
   return (
     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-4 text-center text-white drop-shadow-lg">
-      <Link href="/" className="absolute left-3 top-3 z-30 rounded-full bg-black/35 px-3 py-1.5 text-xs backdrop-blur sm:text-sm">← Home</Link>
       <p className="rise text-xs font-semibold tracking-[0.3em] sm:text-sm">📍 {location.toUpperCase()}</p>
       <h2 className="rise mt-2 text-4xl font-bold sm:text-6xl" style={{ animationDelay: ".15s" }}>{title}</h2>
       <p className="rise mt-2 text-base sm:text-xl" style={{ animationDelay: ".3s" }}>{dates}</p>

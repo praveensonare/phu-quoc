@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HomeLink from "@/components/HomeLink";
 import credits from "@/data/credits.json";
 import { places } from "@/data/trip";
 
@@ -7,7 +7,7 @@ export const metadata = { title: "Photo credits – Phu Quoc Trip" };
 export default function CreditsPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <Link href="/" className="text-sm text-teal-700 hover:underline">← Home</Link>
+      <HomeLink tone="dark" />
       <h1 className="mt-4 text-2xl font-bold text-slate-800">Photo credits</h1>
       <p className="mt-2 text-sm text-slate-500">Background photos are from Wikimedia Commons, resized and blended.</p>
       <ul className="mt-6 space-y-4">

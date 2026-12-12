@@ -1,4 +1,5 @@
 "use client";
+import HomeLink from "../HomeLink";
 import { useState } from "react";
 import type { Station } from "@/lib/types";
 import StationList from "../explore/StationList";
@@ -54,6 +55,9 @@ export default function JourneyStage({
       {j.scene === "thanks" && <ThanksScene travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
 
       <div className="absolute right-2 top-2 z-30 flex gap-2 sm:right-3 sm:top-3">
+        {full && (
+          <HomeLink />
+        )}
         {full && (
           <button onClick={() => setStops(true)} aria-label="Show all stops" className="rounded-full bg-black/45 px-3 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black/60 sm:text-sm">
             ☰<span className="hidden sm:inline"> Stops</span>

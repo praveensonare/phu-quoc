@@ -40,7 +40,7 @@ export default function ThanksScene({
         <button onClick={onReplay} className="rounded-full bg-white px-6 py-2.5 font-semibold text-teal-800 shadow-xl hover:bg-teal-50">↺ Watch again</button>
         <button onClick={onMap} className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">🗺 Explore the map</button>
         {onClose && <button onClick={onClose} className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">⤡ Back to itinerary</button>}
-        <Link href="/" className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">← Home</Link>
+        <Link href="/" className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">🏠 Home</Link>
       </div>
     </div>
   );
