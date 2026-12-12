@@ -6,6 +6,7 @@ import type { Media, Station } from "@/lib/types";
 import { allMedia } from "@/lib/stationMedia";
 import { transportOf, type Transport, type TransportMode } from "@/lib/transport";
 import { vehicleSvg } from "@/lib/vehicleIcons";
+import { isRouted, resample, routeLeg } from "@/lib/route";
 
 type LL = [number, number];
 type Loc = { lat: number | null; lng: number | null };
@@ -35,6 +36,29 @@ const vehicle = (m: TransportMode) =>
     iconSize: [VEHICLE, VEHICLE],
     iconAnchor: [VEHICLE / 2, VEHICLE / 2],
   });
+/** A left or right footprint, toes pointing up before the rotation. */
+const footprint = (heading: number, left: boolean) =>
+  L.divIcon({
+    className: "",
+    html: `<div class="fp" style="transform:rotate(${heading.toFixed(0)}deg) ${left ? "scaleX(-1)" : ""}"><svg viewBox="0 0 16 28" width="16" height="28"><g fill="#334155" stroke="#fff" stroke-width="1.2"><ellipse cx="8" cy="9" rx="5.2" ry="8"/><ellipse cx="8" cy="22" rx="3.6" ry="4.6"/></g></svg></div>`,
+    iconSize: [16, 28],
+    iconAnchor: [8, 14],
+  });
+const youDot = () => L.divIcon({ className: "", html: '<div class="you-dot"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
+const startDot = (color: string) =>
+  L.divIcon({
+    className: "",
+    html: `<div style="width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid ${color};box-shadow:0 1px 5px rgba(0,0,0,.4)"></div>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+const destFlag = (name: string, color: string) =>
+  L.divIcon({
+    className: "",
+    html: `<div style="position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,-100%)"><div style="white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#0f172a;font:600 12px system-ui;padding:4px 9px;border-radius:999px;border:2px solid ${color};box-shadow:0 2px 8px rgba(0,0,0,.35)">📍 ${esc(name)}</div><div class="dest-ring" style="border-color:${color}"></div></div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
 const modeBadge = (emoji: string) =>
   L.divIcon({
     className: "",
@@ -45,7 +69,7 @@ const modeBadge = (emoji: string) =>
 
 export type MapMode = "browse" | "mini" | "travel";
 /** A point on the journey (a station or one of its activities). */
-type MapPt = Loc & { id: string };
+type MapPt = Loc & { id: string; name?: string };
 export type MapTravel = { from: MapPt; to: MapPt; mode: Transport; key: string };
 
 const SUB_ZOOM = 14; // activities show at this zoom and closer
@@ -130,6 +154,7 @@ export default function StationMap({
   useEffect(() => {
     const map = L.map(el.current!, { center: [10.2, 103.96], zoom: 10, scrollWheelZoom: true, zoomControl: false, attributionControl: false });
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
     L.control.attribution({ prefix: false }).addTo(map);
@@ -164,6 +189,7 @@ export default function StationMap({
     const layer = layerRef.current;
     if (!map || !layer) return;
     layer.clearLayers();
+    if (mode === "travel") return; // the leg animation draws its own, uncluttered map
 
     const located = stations.filter((s) => s.lat != null && s.lng != null);
     const path = located.map((s) => [s.lat!, s.lng!] as [number, number]);
@@ -236,47 +262,101 @@ export default function StationMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, active?.id, stations.length]);
 
-  // Animate a vehicle along the leg from one station to the next.
+  // Animate one leg of the journey: along real streets for walking / cycling / driving, a straight or curved line otherwise.
   useEffect(() => {
     const map = mapRef.current;
     const layer = travelLayerRef.current;
     if (!map || !layer || mode !== "travel" || !travel || !isLoc(travel.from) || !isLoc(travel.to)) return;
     const m = transportOf(travel.mode);
-    const pts = legPath(ll(travel.from), ll(travel.to), m);
-    map.invalidateSize();
-    map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 17, animate: false });
-    const trail = L.polyline([pts[0]], { color: m.color, weight: 7, opacity: 0.95 }).addTo(layer);
-    const car = L.marker(pts[0], { icon: vehicle(m), zIndexOffset: 1000, interactive: false }).addTo(layer);
-    const p0 = map.latLngToContainerPoint(pts[0]);
-    const p1 = map.latLngToContainerPoint(pts[Math.min(4, pts.length - 1)]);
-    let heading = (Math.atan2(p1.x - p0.x, -(p1.y - p0.y)) * 180) / Math.PI;
-    const total = m.seconds * 1000; // in "normal-speed" milliseconds; elapsed advances `rate` times faster
-    const HOLD = 700;
-    let elapsed = 0;
-    let last = performance.now();
+    const walking = m.id === "walk";
+    const a = ll(travel.from);
+    const b = ll(travel.to);
+    const ctrl = new AbortController();
     let raf = 0;
-    const tick = (now: number) => {
-      if (playingRef.current) elapsed += (now - last) * rateRef.current;
-      last = now;
-      const e = ease(Math.min(1, elapsed / total));
-      const k = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));
-      trail.setLatLngs(pts.slice(0, k + 1));
-      car.setLatLng(pts[k]);
-      // Point the nose along the path (looking a few steps ahead so curves stay smooth).
-      const a = map.latLngToContainerPoint(pts[k]);
-      const b = map.latLngToContainerPoint(pts[Math.min(k + 4, pts.length - 1)]);
-      if (Math.hypot(b.x - a.x, b.y - a.y) > 1.5) {
-        const target = (Math.atan2(b.x - a.x, -(b.y - a.y)) * 180) / Math.PI;
-        const diff = ((target - heading + 540) % 360) - 180; // shortest turn
-        heading += diff * 0.35;
-      }
-      const el = car.getElement()?.querySelector<HTMLElement>(".veh");
-      if (el) el.style.transform = `rotate(${heading.toFixed(1)}deg)`;
-      if (elapsed >= total + HOLD) doneRef.current?.();
-      else raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    let stopped = false;
+    map.invalidateSize();
+    map.fitBounds(L.latLngBounds(legPath(a, b, m)).pad(0.3), { maxZoom: walking ? 18 : 17, animate: false }); // right away, so the map is never blank
+
+    (async () => {
+      const road = isRouted(m.id) ? await routeLeg(a, b, m.id, ctrl.signal) : null;
+      if (stopped) return;
+      const pts = resample(road ?? legPath(a, b, m), 160);
+      map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: walking ? 18 : 17, animate: false });
+
+      // Planned route: soft white casing with a dotted line, start dot and a labelled destination flag.
+      L.polyline(pts, { color: "#fff", weight: 11, opacity: 0.8, lineCap: "round", lineJoin: "round" }).addTo(layer);
+      L.polyline(pts, { color: m.color, weight: 3, opacity: 0.6, dashArray: "1 9", lineCap: "round" }).addTo(layer);
+      L.marker(pts[0], { icon: startDot(m.color), interactive: false }).addTo(layer);
+      L.marker(pts[pts.length - 1], { icon: destFlag(travel.to.name ?? "", m.color), interactive: false, zIndexOffset: 500 }).addTo(layer);
+
+      const trail = walking ? null : L.polyline([pts[0]], { color: m.color, weight: 6, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(layer);
+      const head = L.marker(pts[0], { icon: walking ? youDot() : vehicle(m), zIndexOffset: 1000, interactive: false }).addTo(layer);
+
+      // Walking leaves alternating footprints: positions are measured along the route in screen pixels.
+      const P = pts.map((p) => map.latLngToContainerPoint(p));
+      const cum = [0];
+      for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y));
+      const totalPx = cum[cum.length - 1];
+      const stepPx = Math.max(16, Math.min(34, totalPx / 14));
+      let steps = 0;
+      const at = (d: number) => {
+        let i = 1;
+        while (i < cum.length - 1 && cum[i] < d) i++;
+        const seg = cum[i] - cum[i - 1] || 1;
+        const t = Math.min(1, Math.max(0, (d - cum[i - 1]) / seg));
+        const x = P[i - 1].x + (P[i].x - P[i - 1].x) * t;
+        const y = P[i - 1].y + (P[i].y - P[i - 1].y) * t;
+        const dx = P[i].x - P[i - 1].x;
+        const dy = P[i].y - P[i - 1].y;
+        return { x, y, heading: (Math.atan2(dx, -dy) * 180) / Math.PI, nx: dy / (Math.hypot(dx, dy) || 1), ny: -dx / (Math.hypot(dx, dy) || 1) };
+      };
+      const placeSteps = (travelled: number) => {
+        while ((steps + 1) * stepPx <= travelled && (steps + 1) * stepPx < totalPx) {
+          steps++;
+          const side = steps % 2 ? 1 : -1;
+          const q = at(steps * stepPx);
+          const off = 5.5 * side;
+          const pos = map.containerPointToLatLng(L.point(q.x + q.nx * off, q.y + q.ny * off));
+          L.marker(pos, { icon: footprint(q.heading, side < 0), interactive: false }).addTo(layer);
+        }
+      };
+
+      const p0 = map.latLngToContainerPoint(pts[0]);
+      const p1 = map.latLngToContainerPoint(pts[Math.min(4, pts.length - 1)]);
+      let heading = (Math.atan2(p1.x - p0.x, -(p1.y - p0.y)) * 180) / Math.PI;
+      const total = m.seconds * 1000; // in "normal-speed" milliseconds; elapsed advances `rate` times faster
+      const HOLD = 800;
+      let elapsed = 0;
+      let last = performance.now();
+      const tick = (now: number) => {
+        if (playingRef.current) elapsed += (now - last) * rateRef.current;
+        last = now;
+        const e = ease(Math.min(1, elapsed / total));
+        const k = Math.min(pts.length - 1, Math.floor(e * (pts.length - 1)));
+        trail?.setLatLngs(pts.slice(0, k + 1));
+        head.setLatLng(pts[k]);
+        if (walking) placeSteps(e * totalPx);
+        else {
+          // Point the nose along the path (looking a few steps ahead so curves stay smooth).
+          const pa = map.latLngToContainerPoint(pts[k]);
+          const pb = map.latLngToContainerPoint(pts[Math.min(k + 4, pts.length - 1)]);
+          if (Math.hypot(pb.x - pa.x, pb.y - pa.y) > 1.5) {
+            const target = (Math.atan2(pb.x - pa.x, -(pb.y - pa.y)) * 180) / Math.PI;
+            const diff = ((target - heading + 540) % 360) - 180; // shortest turn
+            heading += diff * 0.35;
+          }
+          const el = head.getElement()?.querySelector<HTMLElement>(".veh");
+          if (el) el.style.transform = `rotate(${heading.toFixed(1)}deg)`;
+        }
+        if (elapsed >= total + HOLD) doneRef.current?.();
+        else raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    })();
+
     return () => {
+      stopped = true;
+      ctrl.abort();
       cancelAnimationFrame(raf);
       layer.clearLayers();
     };

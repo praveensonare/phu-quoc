@@ -59,3 +59,11 @@ body {
 }
 @keyframes veh-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
 .veh-bob > svg { animation: veh-bob .45s ease-in-out infinite; }
+
+/* Journey map: footprints, "you are here" dot and destination pulse */
+.fp { animation: fp-in .35s ease-out both; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+@keyframes fp-in { from { opacity: 0; } to { opacity: .85; } }
+.you-dot { width: 20px; height: 20px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(37,99,235,.55); animation: you-pulse 1.4s ease-out infinite; }
+@keyframes you-pulse { to { box-shadow: 0 0 0 16px rgba(37,99,235,0); } }
+.dest-ring { position: absolute; left: 50%; top: calc(100% - 9px); width: 18px; height: 18px; margin-left: -9px; border: 3px solid; border-radius: 50%; animation: dest-ping 1.6s ease-out infinite; }
+@keyframes dest-ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(2); opacity: 0; } }
