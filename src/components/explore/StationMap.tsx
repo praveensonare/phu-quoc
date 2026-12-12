@@ -244,7 +244,7 @@ export default function StationMap({
     const m = transportOf(travel.mode);
     const pts = legPath(ll(travel.from), ll(travel.to), m);
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 16, animate: false });
+    map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 17, animate: false });
     const trail = L.polyline([pts[0]], { color: m.color, weight: 7, opacity: 0.95 }).addTo(layer);
     const car = L.marker(pts[0], { icon: vehicle(m), zIndexOffset: 1000, interactive: false }).addTo(layer);
     const p0 = map.latLngToContainerPoint(pts[0]);

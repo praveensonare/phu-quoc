@@ -24,13 +24,17 @@ const art: Record<Transport, (c: string) => string> = {
     <rect x="14" y="14" width="36" height="42" rx="9" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
     <rect x="19" y="20" width="26" height="30" rx="5" fill="${GLASS}" opacity=".9"/>
     <line x1="32" y1="20" x2="32" y2="50" stroke="${c}" stroke-width="2"/><line x1="19" y1="35" x2="45" y2="35" stroke="${c}" stroke-width="2"/>`,
+  // Centered on (32,32) so the marker sits on the walker, not behind it. Face / toes / chevron point up; the backpack is behind.
   walk: (c) => `
-    <path d="M32 2l7 9H25z" fill="${WHITE}" opacity=".95"/>
-    <ellipse cx="25.5" cy="24" rx="3.8" ry="6.6" fill="${DARK}"/><ellipse cx="38.5" cy="54" rx="3.8" ry="6.6" fill="${DARK}"/>
-    <ellipse cx="17" cy="33" rx="3.2" ry="8" fill="${c}" stroke="${WHITE}" stroke-width="1.6"/><ellipse cx="47" cy="46" rx="3.2" ry="8" fill="${c}" stroke="${WHITE}" stroke-width="1.6"/>
-    <ellipse cx="32" cy="39" rx="14" ry="7.5" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
-    <circle cx="32" cy="39" r="7.6" fill="#f1c9a5" stroke="${DARK}" stroke-width="1.6"/>
-    <path d="M24.4 39.6a7.6 7.6 0 0 0 15.2 0z" fill="${DARK}"/>`,
+    <path d="M32 1.5l6.5 8.5H25.5z" fill="${WHITE}" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="25" cy="18" rx="4.4" ry="8.4" fill="${DARK}"/><ellipse cx="39" cy="48" rx="4.4" ry="8.4" fill="${DARK}"/>
+    <ellipse cx="13.5" cy="25" rx="3.8" ry="9" fill="${c}" stroke="${WHITE}" stroke-width="1.6"/><ellipse cx="50.5" cy="40" rx="3.8" ry="9" fill="${c}" stroke="${WHITE}" stroke-width="1.6"/>
+    <circle cx="13.5" cy="15.5" r="2.8" fill="#f1c9a5"/><circle cx="50.5" cy="49.5" r="2.8" fill="#f1c9a5"/>
+    <rect x="22" y="33" width="20" height="15" rx="5" fill="#f59e0b" stroke="${DARK}" stroke-width="1.6"/>
+    <ellipse cx="32" cy="30" rx="16" ry="8.5" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
+    <circle cx="32" cy="29" r="8" fill="#f1c9a5" stroke="${DARK}" stroke-width="1.6"/>
+    <path d="M24.2 29.6a8 8 0 0 0 15.6 0c0 3.6-3.4 6.2-7.8 6.2s-7.8-2.6-7.8-6.2z" fill="${DARK}"/>
+    <path d="M32 18.2l2.6 3.4h-5.2z" fill="#f1c9a5" stroke="${DARK}" stroke-width="1"/>`,
   train: (c) => `
     <path d="M22 60V16c0-8 4-13 10-13s10 5 10 13v44z" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
     <path d="M25 18c0-4 3-8 7-8s7 4 7 8v5H25z" fill="${GLASS}"/>

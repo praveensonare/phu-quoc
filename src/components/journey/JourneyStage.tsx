@@ -42,7 +42,7 @@ export default function JourneyStage({
         <IntroScene title={title} dates={dates} location={location} ready={stations.length > 0} onBegin={() => j.begin(0)} onMap={j.showMap} />
       )}
       {j.scene === "station" && j.step && (
-        <StationScene key={j.step.id} step={j.step} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stepDone} />
+        <StationScene key={`${j.step.id}-${j.visit}`} step={j.step} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stepDone} />
       )}
       {inTravel && !j.mapTravel && j.nextStep && <TravelCard key={j.nextStep.id} to={j.nextStep} playing={j.playing} rate={j.rate} onDone={j.travelDone} />}
       {j.mapTravel && j.step && j.nextStep && j.legMode && (

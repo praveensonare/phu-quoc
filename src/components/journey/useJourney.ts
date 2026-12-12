@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { Station } from "@/lib/types";
 import { clamp, hourOf } from "@/lib/sky";
-import { anchorAt, buildSteps, hasPt, type Step } from "@/lib/journeySteps";
+import { buildSteps, hasPt, resolvePoints, type Step } from "@/lib/journeySteps";
 
 /** Speed options relative to normal ("1×"), which itself runs 1.5× faster than the original pace. */
 export const SPEEDS = [
@@ -35,6 +35,8 @@ function stepHour(st: Step, stationCount: number) {
  */
 export function useJourney(stations: Station[]) {
   const steps = useMemo(() => buildSteps(stations), [stations]);
+  const pts = useMemo(() => resolvePoints(steps), [steps]); // a map position for every step
+  const [visit, setVisit] = useState(0); // bumped on each arrival, so a stop's photos and videos always start over
   const [s, setS] = useState<State>({ scene: "intro", index: 0, playing: true });
   const [speed, setSpeed] = useState(1); // index into SPEEDS
   const rate = BASE_RATE * SPEEDS[speed].factor;
@@ -44,17 +46,24 @@ export function useJourney(stations: Station[]) {
   const begin = useCallback(
     (stationIndex = 0, todoId?: string) => {
       const k = steps.findIndex((st) => st.stationIndex === stationIndex && (todoId ? st.todo?.id === todoId : st.kind === "station"));
+      setVisit((v) => v + 1);
       setS({ scene: "station", index: Math.max(0, k), playing: true });
     },
     [steps],
   );
   const stepDone = useCallback(() => setS((p) => (p.index >= last ? { ...p, scene: "thanks" } : { ...p, scene: "travel" })), [last]);
-  const travelDone = useCallback(() => setS((p) => ({ scene: "station", index: Math.min(p.index + 1, last), playing: p.playing })), [last]);
-  const next = useCallback(() => setS((p) => (p.index >= last ? { ...p, scene: "thanks" } : { ...p, scene: "station", index: p.index + 1 })), [last]);
-  const prev = useCallback(
-    () => setS((p) => (p.scene === "thanks" ? { ...p, scene: "station", index: last } : { ...p, scene: "station", index: Math.max(0, p.index - 1) })),
-    [last],
-  );
+  const travelDone = useCallback(() => {
+    setVisit((v) => v + 1);
+    setS((p) => ({ scene: "station", index: Math.min(p.index + 1, last), playing: p.playing }));
+  }, [last]);
+  const next = useCallback(() => {
+    setVisit((v) => v + 1);
+    setS((p) => (p.index >= last ? { ...p, scene: "thanks" } : { ...p, scene: "station", index: p.index + 1 }));
+  }, [last]);
+  const prev = useCallback(() => {
+    setVisit((v) => v + 1);
+    setS((p) => (p.scene === "thanks" ? { ...p, scene: "station", index: last } : { ...p, scene: "station", index: Math.max(0, p.index - 1) }));
+  }, [last]);
   const toggle = useCallback(() => setS((p) => ({ ...p, playing: !p.playing })), []);
   const showMap = useCallback(() => setS((p) => ({ ...p, scene: "map" })), []);
 
@@ -67,14 +76,15 @@ export function useJourney(stations: Station[]) {
   const hour = s.scene === "intro" ? 5.6 : s.scene === "thanks" ? 20.6 : shown ? stepHour(shown, stations.length) : hourOf(0.04);
 
   // The leg being travelled: from where you stand to the next step, by that step's transport.
-  const legFrom = inTravel ? anchorAt(steps, s.index) : null;
-  const legTo = inTravel && nextStep ? nextStep.pt : null;
+  const legFrom = inTravel ? (pts[s.index] ?? null) : null;
+  const legTo = inTravel && nextStep ? (pts[s.index + 1] ?? null) : null;
   const mapLeg = inTravel && hasPt(legFrom) && hasPt(legTo) && (legFrom.lat !== legTo.lat || legFrom.lng !== legTo.lng);
 
   return {
     ...s, steps, step, nextStep, hour, last, speed, setSpeed, rate,
     stationIndex: shown?.stationIndex ?? 0, // which station's dot is lit
-    focus: anchorAt(steps, s.index), // where the mini map looks
+    visit,
+    focus: pts[s.index] ?? null, // where the mini map looks
     legFrom, legTo, legMode: nextStep?.mode, legKey: `${s.index}`,
     mapTravel: mapLeg,
     begin, stepDone, travelDone, next, prev, toggle, showMap,
