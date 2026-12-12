@@ -35,6 +35,7 @@ export default function PlaceSuggestions({
   useEffect(() => {
     const q = query.trim();
     if (!active || q.length < 3 || q === picked) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setHits([]);
       setState("idle");
       return;
