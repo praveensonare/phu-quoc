@@ -56,12 +56,12 @@ export default function ExploreView() {
         ? "absolute inset-0 z-20"
         : `absolute right-2 top-14 z-20 h-28 w-28 overflow-hidden rounded-2xl border-2 border-white/80 shadow-2xl pointer-events-none transition-opacity sm:right-3 sm:top-14 sm:h-36 sm:w-48 ${
             j.scene === "station" ? "opacity-100" : "opacity-0"
-          }`;
+          } ${j.playing ? "max-sm:hidden" : ""}`;
   const current = j.scene === "map" || j.scene === "intro" || j.scene === "thanks" ? undefined : stations[j.stationIndex];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <aside className="order-2 min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 md:order-1 md:w-80 md:flex-none">
+    <div className={full ? "fixed inset-0 z-[3000] flex flex-col bg-slate-50 md:flex-row" : "flex min-h-0 flex-1 flex-col md:flex-row"}>
+      <aside className={full ? "order-2 hidden min-h-0 overflow-y-auto p-3 sm:p-4 md:order-1 md:block md:w-80 md:flex-none" : "order-2 min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 md:order-1 md:w-80 md:flex-none"}>
         {isAdmin && (
           <Link href="/builder" className="mb-3 block rounded-xl bg-amber-400 px-4 py-2.5 text-center text-sm font-semibold text-amber-950 hover:bg-amber-300">
             ✎ Add / reorder stations
@@ -69,10 +69,10 @@ export default function ExploreView() {
         )}
         {stations.length > 0 && (
           <button
-            onClick={() => (j.scene === "map" ? j.begin(0) : setFull(true))}
+            onClick={() => (j.scene === "map" ? j.begin(0) : setFull(!full))}
             className="mb-3 w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-500"
           >
-            {j.scene === "map" ? "▶ Play the journey" : "⤢ Journey in full screen"}
+            {j.scene === "map" ? "▶ Play the journey" : full ? "⤡ Exit full screen" : "⤢ Journey in full screen"}
           </button>
         )}
         {loading ? (
@@ -94,7 +94,7 @@ export default function ExploreView() {
         }}
         className={
           full
-            ? "fixed inset-0 z-[3000] overflow-hidden bg-slate-900"
+            ? "relative min-h-0 flex-1 overflow-hidden bg-slate-900 md:order-2"
             : "relative order-1 h-[58dvh] shrink-0 overflow-hidden bg-slate-900 md:order-2 md:h-auto md:min-h-0 md:flex-1"
         }
       >

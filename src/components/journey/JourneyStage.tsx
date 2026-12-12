@@ -33,6 +33,8 @@ export default function JourneyStage({
   const [stops, setStops] = useState(false);
   if (j.scene === "map") return null;
   const inTravel = j.scene === "travel";
+  // On phones the buttons stay out of the way while the journey plays; pausing (a tap) brings them back.
+  const chrome = !j.playing || j.scene === "intro" || j.scene === "thanks";
 
   return (
     <>
@@ -53,17 +55,17 @@ export default function JourneyStage({
       )}
       {!j.playing && (j.scene === "station" || j.scene === "travel") && (
         <div className="pointer-events-none absolute inset-0 z-[28] flex items-center justify-center">
-          <span className="rise rounded-full bg-black/55 px-5 py-3 text-base font-semibold text-white shadow-xl backdrop-blur">⏸ Paused · tap anywhere to resume</span>
+          <span className="rise rounded-full bg-black/55 px-5 py-3 text-base font-semibold text-white shadow-xl backdrop-blur">⏸ Paused · tap the picture to resume</span>
         </div>
       )}
       {j.scene === "thanks" && <ThanksScene travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
 
-      <div className="absolute right-2 top-2 z-30 flex gap-2 sm:right-3 sm:top-3">
+      <div className={`absolute right-2 top-2 z-30 gap-2 sm:right-3 sm:top-3 sm:flex ${chrome ? "flex" : "hidden"}`}>
         {full && (
           <HomeLink />
         )}
         {full && (
-          <button onClick={() => setStops(true)} aria-label="Show all stops" className="rounded-full bg-black/45 px-3 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black/60 sm:text-sm">
+          <button onClick={() => setStops(true)} aria-label="Show all stops" className="md:hidden rounded-full bg-black/45 px-3 py-2 text-xs font-medium text-white backdrop-blur hover:bg-black/60 sm:text-sm">
             ☰<span className="hidden sm:inline"> Stops</span>
           </button>
         )}
@@ -108,7 +110,7 @@ export default function JourneyStage({
       {j.scene !== "intro" && j.scene !== "thanks" && (
         <JourneyControls
           total={stations.length} index={j.stationIndex} playing={j.playing} hour={j.hour} weather={weather}
-          speed={j.speed} onSpeed={j.setSpeed} onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
+          hideOnPhone={!chrome} speed={j.speed} onSpeed={j.setSpeed} onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
         />
       )}
     </>

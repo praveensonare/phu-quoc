@@ -69,7 +69,7 @@ export default function StationScene({
 
   return (
     <>
-      <div key={step.id} className="rise absolute inset-x-0 top-0 z-10 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6">
+      <div key={step.id} className={`rise absolute inset-x-0 top-0 z-10 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6 ${playing && (slide?.kind === "image" || slide?.kind === "video") ? "max-sm:hidden" : ""}`}>
         {todo ? (
           <>
             <p className="text-[11px] font-bold tracking-widest opacity-90 sm:text-xs">
@@ -99,7 +99,7 @@ export default function StationScene({
         )}
       </div>
 
-      <div className="absolute inset-0 z-10 flex items-center justify-center pb-24 pt-20 sm:pt-28">
+      <div className={`absolute inset-0 z-10 flex items-center justify-center ${slide?.kind === "image" ? "p-1 sm:px-4 sm:pb-24 sm:pt-24" : "pb-24 pt-20 sm:pt-28"}`}>
         {!slide && (
           <div key="title" className="frame-in max-w-md rounded-2xl bg-black/30 p-5 text-center text-white backdrop-blur">
             {todo ? (
