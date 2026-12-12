@@ -20,7 +20,15 @@ async function snapshot(f: File): Promise<{ file: File; hash: string | null }> {
 }
 
 /** Multi-file picker: previews each file and takes a title and description for it. */
-export default function FilePicker({ items, onChange, disabled }: { items: PickItem[]; onChange: (i: PickItem[]) => void; disabled?: boolean }) {
+export default function FilePicker({
+  items, onChange, disabled, simple = false, max = Infinity,
+}: {
+  items: PickItem[];
+  onChange: (i: PickItem[]) => void;
+  disabled?: boolean;
+  simple?: boolean; // thumbnails only: one shared title/description is asked elsewhere
+  max?: number; // most files that can be chosen
+}) {
   const input = useRef<HTMLInputElement>(null);
   // Some phone browsers fire the change event twice; always work from the latest list, updated synchronously.
   const latest = useRef(items);
@@ -42,7 +50,7 @@ export default function FilePicker({ items, onChange, disabled }: { items: PickI
     const chosen = Array.from(e.target.files ?? []);
     e.target.value = ""; // so choosing the same photo again still fires, and no stale selection lingers
     const stamp = localStamp();
-    getPosition().catch(() => {}); // ask for location permission now; the position itself is read when saving
+    if (!simple) getPosition().catch(() => {}); // ask for location permission now; the position itself is read when saving
     setInputKey((k) => k + 1);
     const copies: { file: File; hash: string | null }[] = [];
     for (const f of chosen) copies.push(await snapshot(f)); // one at a time: gentler on phone galleries
@@ -62,12 +70,13 @@ export default function FilePicker({ items, onChange, disabled }: { items: PickI
       if (hash) hashes.current.set(id, hash);
       fresh.push({ id, file, title: "", description: "", stamp });
     }
-    setNotice(
-      skipped
-        ? `${skipped} copy/copies of a photo already chosen were skipped. If your phone keeps returning the same picture, use “Pick one at a time” below.`
-        : "",
-    );
-    if (fresh.length) commit([...latest.current, ...fresh]);
+    const room = Math.max(0, max - latest.current.length);
+    const over = fresh.length - room;
+    const notes = [];
+    if (skipped) notes.push(`${skipped} copy/copies of a photo already chosen were skipped. If your phone keeps returning the same picture, use “Pick one at a time” below.`);
+    if (over > 0) notes.push(`Only ${max} files fit in one upload, so ${over} were left out.`);
+    setNotice(notes.join(" "));
+    if (fresh.length) commit([...latest.current, ...fresh.slice(0, room)]);
   }
 
   const set = (i: number, patch: Partial<PickItem>) => commit(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -83,7 +92,26 @@ export default function FilePicker({ items, onChange, disabled }: { items: PickI
       <button type="button" onClick={() => setSingle((s) => !s)} className="mt-1 text-xs text-slate-500 underline underline-offset-2">
         {single ? "Pick several at once" : "Pick one at a time"} {single && "(on: one photo per tap)"}
       </button>
-      {items.length > 0 && (
+      {simple && items.length > 0 && (
+        <>
+          <p className="mt-2 text-xs text-slate-500">{items.length}{Number.isFinite(max) ? ` / ${max}` : ""} selected</p>
+          <ul className="mt-1 grid grid-cols-4 gap-2 sm:grid-cols-5">
+            {items.map((it, i) => (
+              <li key={it.id} className="relative aspect-square overflow-hidden rounded-lg bg-slate-200">
+                {it.file.type.startsWith("video/") ? (
+                  <video src={`${previews[i]}#t=0.1`} preload="metadata" muted playsInline className="h-full w-full object-cover" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={previews[i]} alt={it.file.name} className="h-full w-full object-cover" />
+                )}
+                {it.file.type.startsWith("video/") && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] text-white">▶</span>}
+                <button type="button" aria-label={`Remove ${it.file.name}`} onClick={() => commit(items.filter((_, j) => j !== i))} className="absolute right-0.5 top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-xs text-white">✕</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!simple && items.length > 0 && (
         <ul className="mt-2 space-y-2">
           {items.map((it, i) => (
             <li key={it.id} className="flex gap-2 rounded-xl bg-slate-50 p-2">

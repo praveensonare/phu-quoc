@@ -12,6 +12,7 @@ import AddStationButton from "./AddStationButton";
 import StationFormModal from "./StationFormModal";
 import SortableItem from "./SortableItem";
 import TodoModal from "../TodoModal";
+import UploadModal from "./UploadModal";
 
 type Form = { station: Station } | { position: number } | null;
 
@@ -21,6 +22,7 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
   const [form, setForm] = useState<Form>(null);
   const [order, setOrder] = useState<string[] | null>(null); // unsaved order of middle stations
   const [openTodo, setOpenTodo] = useState<{ stationId: string; todoId: string } | null>(null);
+  const [uploadFor, setUploadFor] = useState<string | null>(null); // station id
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -103,7 +105,7 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
       <div>
         {start && (
           <Fragment>
-            <StationCard station={start} index={0} onEdit={() => setForm({ station: start })} onOpenTodo={(t) => open(start, t)} />
+            <StationCard station={start} index={0} onUpload={() => setUploadFor(start.id)} onEdit={() => setForm({ station: start })} onOpenTodo={(t) => open(start, t)} />
             {addAfter(start)}
           </Fragment>
         )}
@@ -113,7 +115,7 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
               <SortableItem key={s.id} id={s.id}>
                 {(handle) => (
                   <>
-                    <StationCard station={s} index={i + 1} handle={handle} onEdit={() => setForm({ station: s })} onDelete={() => remove(s)} onOpenTodo={(t) => open(s, t)} />
+                    <StationCard station={s} index={i + 1} handle={handle} onUpload={() => setUploadFor(s.id)} onEdit={() => setForm({ station: s })} onDelete={() => remove(s)} onOpenTodo={(t) => open(s, t)} />
                     {addAfter(s)}
                   </>
                 )}
@@ -121,11 +123,14 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
             ))}
           </SortableContext>
         </DndContext>
-        {finish && <StationCard station={finish} index={full.length - 1} onEdit={() => setForm({ station: finish })} onOpenTodo={(t) => open(finish, t)} />}
+        {finish && <StationCard station={finish} index={full.length - 1} onUpload={() => setUploadFor(finish.id)} onEdit={() => setForm({ station: finish })} onOpenTodo={(t) => open(finish, t)} />}
       </div>
 
       {todoStation && todoItem && (
         <TodoModal station={todoStation} todo={todoItem} isAdmin onClose={() => setOpenTodo(null)} onChanged={reload} />
+      )}
+      {uploadFor && stations.find((s) => s.id === uploadFor) && (
+        <UploadModal station={stations.find((s) => s.id === uploadFor)!} onClose={() => setUploadFor(null)} onDone={reload} />
       )}
       {form && (
         <StationFormModal

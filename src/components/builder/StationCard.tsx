@@ -10,6 +10,7 @@ export default function StationCard({
   index,
   onEdit,
   onDelete,
+  onUpload,
   handle,
   onOpenTodo,
 }: {
@@ -17,6 +18,7 @@ export default function StationCard({
   index: number;
   onEdit: () => void;
   onDelete?: () => void;
+  onUpload?: () => void;
   handle?: React.ReactNode;
   onOpenTodo: (todo: Todo) => void;
 }) {
@@ -52,6 +54,7 @@ export default function StationCard({
           </div>
         </div>
         <div className="flex shrink-0 gap-2 text-sm">
+          {onUpload && <button onClick={onUpload} className="flex-1 rounded-lg bg-teal-600 px-4 py-2 text-white hover:bg-teal-700 sm:flex-none sm:py-1">⬆ Upload</button>}
           <button onClick={onEdit} className="flex-1 rounded-lg bg-white/80 px-4 py-2 ring-1 ring-slate-200 hover:bg-white sm:flex-none sm:py-1">Edit</button>
           {onDelete && <button onClick={onDelete} className="flex-1 rounded-lg bg-red-50 px-4 py-2 text-red-600 hover:bg-red-100 sm:flex-none sm:py-1">Delete</button>}
         </div>

@@ -17,10 +17,13 @@ export type Slide = {
 const noteOrMedia = (m: Media, label?: string): Slide | null =>
   m.kind === "note" ? { id: m.id, kind: "note", caption: m.caption, label, ...extra(m) } : m.url ? { id: m.id, kind: m.kind, url: m.url, caption: m.caption, label, ...extra(m) } : null;
 
+/** Oldest upload first, so memories play in the order they were added. */
+const byUpload = (ms: Media[]) => [...ms].sort((a, b) => a.created_at.localeCompare(b.created_at));
+
 /** A station's own slides: its activity plan first, then media attached to the station itself. */
 export function slidesOf(s: Station): Slide[] {
   const slides: Slide[] = s.todos.length ? [{ id: `plan-${s.id}`, kind: "plan" }] : [];
-  for (const m of s.media) {
+  for (const m of byUpload(s.media)) {
     const sl = noteOrMedia(m);
     if (sl) slides.push(sl);
   }
@@ -29,5 +32,5 @@ export function slidesOf(s: Station): Slide[] {
 
 /** An activity (sub-station)'s slides: the photos, videos and notes added under it. */
 export function slidesOfTodo(t: Todo): Slide[] {
-  return t.media.flatMap((m) => noteOrMedia(m) ?? []);
+  return byUpload(t.media).flatMap((m) => noteOrMedia(m) ?? []);
 }

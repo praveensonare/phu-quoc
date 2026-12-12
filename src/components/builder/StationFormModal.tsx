@@ -4,8 +4,6 @@ import { TRANSPORTS, type Transport } from "@/lib/transport";
 
 type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string; lat: number | null; lng: number | null;
   iconPath: string | null; iconPreview: string | null; iconBlob: Blob | null; iconCredit: Station["icon_credit"]; iconRemoved: boolean };
-import FilePicker, { type PickItem } from "../FilePicker";
-import { whereAmI } from "@/lib/capture";
 import TransportPicker from "./TransportPicker";
 import PlaceSuggestions from "./PlaceSuggestions";
 import Modal from "../Modal";
@@ -14,7 +12,7 @@ import IconPicker from "./IconPicker";
 import { getSupabase } from "@/lib/supabase";
 import { getPosition, type Coords } from "@/lib/geo";
 import { geocode } from "@/lib/geocode";
-import { uploadMedia, deleteMedia, ICON_BUCKET } from "@/lib/media";
+import { deleteMedia, ICON_BUCKET } from "@/lib/media";
 import type { ImageHit } from "@/lib/imageSearch";
 import type { Station, Todo } from "@/lib/types";
 
@@ -53,7 +51,6 @@ export default function StationFormModal({ tripId, station, position, onClose, o
       iconPath: t.icon_path, iconPreview: t.iconUrl, iconBlob: null, iconCredit: t.icon_credit, iconRemoved: false,
     })),
   );
-  const [files, setFiles] = useState<PickItem[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [activeTodo, setActiveTodo] = useState<number | null>(null); // activity row whose name gets place suggestions
   const [busy, setBusy] = useState("");
@@ -205,14 +202,6 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         } else if (!old || old.text !== t.text || old.position !== (i + 1) * 1000 || JSON.stringify(pickSchedule(old)) !== JSON.stringify(fields)) {
           const { error } = await sb.from("station_todos").update({ text: t.text, position: (i + 1) * 1000, ...fields }).eq("id", t.id);
           if (error) throw error;
-        }
-      }
-      if (files.length) {
-        const where = await whereAmI({ lat: loc?.lat ?? null, lng: loc?.lng ?? null }); // device GPS, else this station
-        for (let i = 0; i < files.length; i++) {
-          setBusy(`Uploading ${i + 1}/${files.length}…`);
-          const f = files[i];
-          await uploadMedia(sb, tripId, id!, f.file, { details: { title: f.title, description: f.description, stamp: f.stamp, where } });
         }
       }
       onSaved();
@@ -456,7 +445,9 @@ export default function StationFormModal({ tripId, station, position, onClose, o
           </span>
         </div>
 
-        <label className={label}>Photos & videos (max 50 MB each)</label>
+        {kept.length > 0 && (
+          <label className={label}>Photos & videos on this station (add more with the Upload button on its card)</label>
+        )}
         {kept.length > 0 && (
           <ul className="mb-2 space-y-1 text-sm">
             {kept.map((m) => (
@@ -467,7 +458,6 @@ export default function StationFormModal({ tripId, station, position, onClose, o
             ))}
           </ul>
         )}
-        <FilePicker items={files} onChange={setFiles} disabled={!!busy} />
 
         <button disabled={!!busy} className="mt-3 w-full rounded-lg bg-teal-600 py-2 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-60">
           {busy || "Save station"}

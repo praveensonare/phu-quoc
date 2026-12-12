@@ -1,16 +1,13 @@
 "use client";
 import { formatEta, fmtWindow } from "@/lib/format";
 import { transportOf } from "@/lib/transport";
-import FilePicker, { type PickItem } from "./FilePicker";
 import MediaMeta from "./MediaMeta";
-import { detailColumns, whereAmI } from "@/lib/capture";
-import { useState } from "react";
 import Modal from "./Modal";
 import { getSupabase } from "@/lib/supabase";
-import { deleteMedia, uploadMedia } from "@/lib/media";
+import { deleteMedia } from "@/lib/media";
 import type { Media, Station, Todo } from "@/lib/types";
 
-/** Everyone sees the entries; admins can add photos/videos with a caption, or a text note. */
+/** Everyone sees the entries; admins can delete them (new memories are added with the Upload button on the card). */
 export default function TodoModal({
   station,
   todo,
@@ -24,45 +21,6 @@ export default function TodoModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const [caption, setCaption] = useState("");
-  const [files, setFiles] = useState<PickItem[]>([]);
-  const [noteTitle, setNoteTitle] = useState("");
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    if (!files.length && !caption.trim()) return;
-    const sb = getSupabase()!;
-    setError("");
-    try {
-      setBusy("Getting location…");
-      const where = await whereAmI(station); // device GPS, else the station's location
-      if (files.length) {
-        for (let i = 0; i < files.length; i++) {
-          setBusy(`Uploading ${i + 1}/${files.length}…`);
-          const f = files[i];
-          await uploadMedia(sb, station.trip_id, station.id, f.file, {
-            todoId: todo.id, caption: caption.trim(), details: { title: f.title, description: f.description, stamp: f.stamp, where },
-          });
-        }
-      } else {
-        const { error } = await sb.from("station_media").insert({
-          station_id: station.id, trip_id: station.trip_id, todo_id: todo.id, kind: "note", caption: caption.trim(),
-          ...detailColumns({ title: noteTitle, where }),
-        });
-        if (error) throw error;
-      }
-      setCaption("");
-      setNoteTitle("");
-      setFiles([]);
-      onChanged();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-    setBusy("");
-  }
-
   async function remove(m: Media) {
     if (!confirm("Delete this entry?")) return;
     await deleteMedia(getSupabase()!, [m]);
@@ -109,36 +67,6 @@ export default function TodoModal({
         ))}
       </ul>
 
-      {isAdmin && (
-        <form onSubmit={add} className="border-t border-slate-200 pt-4">
-          <label className="mb-1 block text-xs font-medium text-slate-500">Add photos / videos (optional)</label>
-          <FilePicker items={files} onChange={setFiles} disabled={!!busy} />
-          {files.length === 0 && (
-            <input
-              value={noteTitle}
-              onChange={(e) => setNoteTitle(e.target.value)}
-              placeholder="Title (optional)"
-              aria-label="Note title"
-              className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
-            />
-          )}
-          <label className="mb-1 block text-xs font-medium text-slate-500">{files.length ? "Caption for all selected (optional)" : "Note"}</label>
-          <textarea
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            rows={3}
-            placeholder="Write something about this…"
-            className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
-          />
-          <button
-            disabled={!!busy || (!files.length && !caption.trim())}
-            className="w-full rounded-lg bg-teal-600 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:opacity-50"
-          >
-            {busy || "Add"}
-          </button>
-          {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-        </form>
-      )}
     </Modal>
   );
 }
