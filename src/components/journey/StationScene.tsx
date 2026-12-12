@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Station } from "@/lib/types";
-import { slidesOf } from "@/lib/journeySlides";
+import type { Step } from "@/lib/journeySteps";
+import { slidesOf, slidesOfTodo } from "@/lib/journeySlides";
+import { fmtWindow } from "@/lib/format";
 import { transportOf } from "@/lib/transport";
 import { stationStyle } from "../stationStyle";
 import StationTimes from "../StationTimes";
@@ -13,18 +14,20 @@ const IMAGE_MS = 5200;
 const NOTE_MS = 6500;
 const TITLE_MS = 6500;
 
-/** One station of the journey: title header + a slideshow of its photos, videos and notes. */
+/** One step of the journey: a station (plan + its media) or one of its activities (sub-station). */
 export default function StationScene({
-  station, index, total, playing, rate, onDone,
+  step, total, playing, rate, onDone,
 }: {
   rate: number; // playback speed multiplier
-  station: Station;
-  index: number;
-  total: number;
+  step: Step;
+  total: number; // number of stations (including Start and Finish)
   playing: boolean;
   onDone: () => void;
 }) {
-  const slides = useMemo(() => slidesOf(station), [station]);
+  const { station, todo } = step;
+  const index = step.stationIndex;
+  const subNo = todo ? station.todos.indexOf(todo) + 1 : 0;
+  const slides = useMemo(() => (todo ? slidesOfTodo(todo) : slidesOf(station)), [station, todo]);
   const [i, setI] = useState(0);
   const doneRef = useRef(onDone);
   useEffect(() => {
@@ -66,24 +69,48 @@ export default function StationScene({
 
   return (
     <>
-      <div key={station.id} className="rise absolute inset-x-0 top-0 z-10 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6">
-        <p className="text-[11px] font-bold tracking-widest opacity-90 sm:text-xs">
-          {station.kind === "station" ? `STATION ${index} OF ${total - 2}` : `${st.emoji} ${st.label}`}
-          {station.kind !== "start" && <span className="ml-2 rounded-full bg-black/35 px-2 py-0.5 font-medium normal-case tracking-normal">{how.emoji} {how.label}</span>}
-        </p>
-        <h2 className="mt-1 text-2xl font-bold leading-tight sm:text-4xl">{station.name}</h2>
-        {station.description && <p className={`mt-1 line-clamp-2 text-sm opacity-90 sm:text-base ${slide ? "hidden sm:block" : ""}`}>{station.description}</p>}
-        <div className="mt-1 hidden text-xs sm:block [&_*]:!text-white/80"><StationTimes station={station} /></div>
+      <div key={step.id} className="rise absolute inset-x-0 top-0 z-10 max-w-[calc(100%-7.5rem)] p-3 text-white drop-shadow-lg sm:max-w-[60%] sm:p-6">
+        {todo ? (
+          <>
+            <p className="text-[11px] font-bold tracking-widest opacity-90 sm:text-xs">
+              📍 {station.name.toUpperCase()} · ACTIVITY {subNo} OF {station.todos.length}
+              <span className="ml-2 rounded-full bg-black/35 px-2 py-0.5 font-medium normal-case tracking-normal">{transportOf(todo.transport ?? "walk").emoji} {transportOf(todo.transport ?? "walk").label}</span>
+            </p>
+            <h2 className="mt-1 text-2xl font-bold leading-tight sm:text-4xl">{todo.text}</h2>
+            {todo.due_time && <p className="mt-1 text-sm font-semibold opacity-90">🕓 {fmtWindow(todo.due_time, todo.due_end_time)}</p>}
+            {todo.logistics && slide && <p className="mt-1 line-clamp-2 hidden text-sm opacity-90 sm:block">{todo.logistics}</p>}
+          </>
+        ) : (
+          <>
+            <p className="text-[11px] font-bold tracking-widest opacity-90 sm:text-xs">
+              {station.kind === "station" ? `STATION ${index} OF ${total - 2}` : `${st.emoji} ${st.label}`}
+              {station.kind !== "start" && <span className="ml-2 rounded-full bg-black/35 px-2 py-0.5 font-medium normal-case tracking-normal">{how.emoji} {how.label}</span>}
+            </p>
+            <h2 className="mt-1 text-2xl font-bold leading-tight sm:text-4xl">{station.name}</h2>
+            {station.description && <p className={`mt-1 line-clamp-2 text-sm opacity-90 sm:text-base ${slide ? "hidden sm:block" : ""}`}>{station.description}</p>}
+            <div className="mt-1 hidden text-xs sm:block [&_*]:!text-white/80"><StationTimes station={station} /></div>
+          </>
+        )}
       </div>
 
       <div className="absolute inset-0 z-10 flex items-center justify-center pb-24 pt-20 sm:pt-28">
         {!slide && (
           <div key="title" className="frame-in max-w-md rounded-2xl bg-black/30 p-5 text-center text-white backdrop-blur">
-            {station.iconUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={station.iconUrl} alt="" className="mx-auto mb-3 h-28 rounded-lg object-cover shadow-xl sm:h-40" />
+            {todo ? (
+              <>
+                <p className="text-4xl">{transportOf(todo.transport ?? "walk").emoji}</p>
+                {todo.due_time && <p className="mt-2 text-base font-semibold">🕓 {fmtWindow(todo.due_time, todo.due_end_time)}</p>}
+                <p className="mt-2 text-base opacity-90 sm:text-lg">{todo.logistics ?? "Enjoy the moment"}</p>
+              </>
+            ) : (
+              <>
+                {station.iconUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={station.iconUrl} alt="" className="mx-auto mb-3 h-28 rounded-lg object-cover shadow-xl sm:h-40" />
+                )}
+                <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>
+              </>
             )}
-            <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>
           </div>
         )}
         {slide?.kind === "plan" && (

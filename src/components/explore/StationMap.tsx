@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { Media, Station } from "@/lib/types";
 import { allMedia } from "@/lib/stationMedia";
-import { transportOf, type TransportMode } from "@/lib/transport";
+import { transportOf, type Transport, type TransportMode } from "@/lib/transport";
 import { vehicleSvg } from "@/lib/vehicleIcons";
 
 type LL = [number, number];
-const ll = (s: Station): LL => [s.lat!, s.lng!];
-const isLoc = (s: Station) => s.lat != null && s.lng != null;
+type Loc = { lat: number | null; lng: number | null };
+const ll = (s: Loc): LL => [s.lat!, s.lng!];
+const isLoc = (s: Loc) => s.lat != null && s.lng != null;
 
 /** Points from a to b; flights curve, everything else is a straight line. */
 function legPath(a: LL, b: LL, mode: TransportMode, n = 80): LL[] {
@@ -43,8 +44,11 @@ const modeBadge = (emoji: string) =>
   });
 
 export type MapMode = "browse" | "mini" | "travel";
-export type MapTravel = { from: Station; to: Station };
+/** A point on the journey (a station or one of its activities). */
+type MapPt = Loc & { id: string };
+export type MapTravel = { from: MapPt; to: MapPt; mode: Transport; key: string };
 
+const SUB_ZOOM = 14; // activities show at this zoom and closer
 const CARD_ZOOM = 15; // media cards appear at this zoom and closer
 const CARD = 56;
 
@@ -57,6 +61,14 @@ const pin = (label: string, color: string) =>
     html: `<div style="background:${color};color:#fff;width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.4)">${label}</div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
+  });
+
+const subPin = (label: string) =>
+  L.divIcon({
+    className: "",
+    html: `<div style="background:#fff;color:#0f766e;width:22px;height:22px;border-radius:50%;border:2px solid #0d9488;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${label}</div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
   });
 
 function cardIcon(m: Media, dx: number) {
@@ -88,7 +100,7 @@ export default function StationMap({
   focus?: Station;
   onOpenMedia: (m: Media, station: Station) => void;
   mode?: MapMode;
-  active?: Station; // station the journey is currently at (mini mode)
+  active?: MapPt | null; // where the journey currently is (mini mode)
   travel?: MapTravel; // leg being animated (travel mode)
   playing?: boolean;
   rate?: number; // playback speed multiplier
@@ -173,6 +185,23 @@ export default function StationMap({
         .addTo(layer);
     });
 
+    // Activities (sub-stations) with a location: small numbered dots joined from the station entry by their transport.
+    if (zoom >= SUB_ZOOM && mode === "browse") {
+      stations.forEach((s) => {
+        let prev: LL | null = isLoc(s) ? ll(s) : null;
+        s.todos.forEach((t, k) => {
+          if (!isLoc(t)) return;
+          const p = ll(t);
+          if (prev) {
+            const m = transportOf(t.transport ?? "walk");
+            L.polyline([prev, p], { color: m.color, weight: 3, opacity: 0.85, dashArray: m.dash ?? undefined }).addTo(layer);
+          }
+          L.marker(p, { icon: subPin(String(k + 1)) }).bindTooltip(esc(t.text)).addTo(layer);
+          prev = p;
+        });
+      });
+    }
+
     if (zoom >= CARD_ZOOM && mode === "browse") {
       located.forEach((s) => {
         const items = allMedia(s).slice(0, 6);
@@ -212,7 +241,7 @@ export default function StationMap({
     const map = mapRef.current;
     const layer = travelLayerRef.current;
     if (!map || !layer || mode !== "travel" || !travel || !isLoc(travel.from) || !isLoc(travel.to)) return;
-    const m = transportOf(travel.to.transport);
+    const m = transportOf(travel.mode);
     const pts = legPath(ll(travel.from), ll(travel.to), m);
     map.invalidateSize();
     map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 16, animate: false });
@@ -251,7 +280,7 @@ export default function StationMap({
       cancelAnimationFrame(raf);
       layer.clearLayers();
     };
-  }, [mode, travel?.from.id, travel?.to.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, travel?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fly to the station picked in the list.
   useEffect(() => {

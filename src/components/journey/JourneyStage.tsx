@@ -32,7 +32,6 @@ export default function JourneyStage({
   const weather = useWeather();
   const [stops, setStops] = useState(false);
   if (j.scene === "map") return null;
-  const station = stations[j.index];
   const inTravel = j.scene === "travel";
 
   return (
@@ -42,14 +41,14 @@ export default function JourneyStage({
       {j.scene === "intro" && (
         <IntroScene title={title} dates={dates} location={location} ready={stations.length > 0} onBegin={() => j.begin(0)} onMap={j.showMap} />
       )}
-      {j.scene === "station" && station && (
-        <StationScene key={station.id} station={station} index={j.index} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stationDone} />
+      {j.scene === "station" && j.step && (
+        <StationScene key={j.step.id} step={j.step} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stepDone} />
       )}
-      {inTravel && !j.mapTravel && j.to && <TravelCard key={j.to.id} to={j.to} playing={j.playing} rate={j.rate} onDone={j.travelDone} />}
-      {j.mapTravel && j.from && j.to && (
+      {inTravel && !j.mapTravel && j.nextStep && <TravelCard key={j.nextStep.id} to={j.nextStep} playing={j.playing} rate={j.rate} onDone={j.travelDone} />}
+      {j.mapTravel && j.step && j.nextStep && j.legMode && (
         <>
           <TimeTint hour={j.hour} />
-          <TravelHud from={j.from} to={j.to} />
+          <TravelHud fromName={j.step.pt.name} toName={j.nextStep.pt.name} mode={j.legMode} />
         </>
       )}
       {!j.playing && (j.scene === "station" || j.scene === "travel") && (
@@ -92,13 +91,13 @@ export default function JourneyStage({
             </div>
             <StationList
               stations={stations}
-              selectedId={stations[j.index]?.id}
+              selectedId={stations[j.stationIndex]?.id}
               onSelect={(s: Station) => {
                 j.begin(stations.indexOf(s));
                 setStops(false);
               }}
-              onOpenTodo={(s: Station) => {
-                j.begin(stations.indexOf(s));
+              onOpenTodo={(s: Station, t) => {
+                j.begin(stations.indexOf(s), t.id); // jump straight to that activity
                 setStops(false);
               }}
             />
@@ -108,7 +107,7 @@ export default function JourneyStage({
 
       {j.scene !== "intro" && j.scene !== "thanks" && (
         <JourneyControls
-          total={stations.length} index={Math.min(j.index + (inTravel ? 1 : 0), j.last)} playing={j.playing} hour={j.hour} weather={weather}
+          total={stations.length} index={j.stationIndex} playing={j.playing} hour={j.hour} weather={weather}
           speed={j.speed} onSpeed={j.setSpeed} onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
         />
       )}

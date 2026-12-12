@@ -30,8 +30,8 @@ export default function ExploreView() {
   // Starting playback goes full screen; going back to the map (or minimising) returns to the itinerary.
   const j = {
     ...journey,
-    begin: (i?: number) => {
-      journey.begin(i);
+    begin: (i?: number, todoId?: string) => {
+      journey.begin(i, todoId);
       setFull(true);
     },
     showMap: () => {
@@ -57,7 +57,7 @@ export default function ExploreView() {
         : `absolute right-2 top-14 z-20 h-28 w-28 overflow-hidden rounded-2xl border-2 border-white/80 shadow-2xl pointer-events-none transition-opacity sm:right-3 sm:top-14 sm:h-36 sm:w-48 ${
             j.scene === "station" ? "opacity-100" : "opacity-0"
           }`;
-  const current = j.scene === "map" || j.scene === "intro" || j.scene === "thanks" ? undefined : stations[j.index];
+  const current = j.scene === "map" || j.scene === "intro" || j.scene === "thanks" ? undefined : stations[j.stationIndex];
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -112,8 +112,8 @@ export default function ExploreView() {
           <StationMap
             stations={stations}
             mode={mapMode}
-            active={current}
-            travel={j.mapTravel && j.from && j.to ? { from: j.from, to: j.to } : undefined}
+            active={j.scene === "map" ? undefined : j.focus}
+            travel={j.mapTravel && j.legFrom && j.legTo && j.legMode ? { from: j.legFrom, to: j.legTo, mode: j.legMode, key: j.legKey } : undefined}
             playing={j.playing}
             rate={j.rate}
             onTravelDone={j.travelDone}

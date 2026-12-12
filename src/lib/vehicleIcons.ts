@@ -43,6 +43,12 @@ const art: Record<Transport, (c: string) => string> = {
     <rect x="21" y="22" width="22" height="30" rx="6" fill="${c}" stroke="${WHITE}" stroke-width="2"/>
     <g stroke="${WHITE}" stroke-width="1.6" opacity=".8"><line x1="21" y1="30" x2="43" y2="30"/><line x1="21" y1="38" x2="43" y2="38"/><line x1="21" y1="46" x2="43" y2="46"/></g>
     <rect x="23" y="12" width="18" height="6" rx="3" fill="${GLASS}"/><circle cx="25" cy="9" r="2" fill="#fde68a"/><circle cx="39" cy="9" r="2" fill="#fde68a"/>`,
+  water_taxi: (c) => `
+    <path d="M22 60c-5 1-9 0-13-2M42 60c5 1 9 0 13-2" stroke="${WHITE}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".75"/>
+    <path d="M32 2c8 9 12 21 12 36v17c0 2.4-2 4.4-4.4 4.4H24.4C22 59.4 20 57.4 20 55V38C20 23 24 11 32 2z" fill="${c}" stroke="${WHITE}" stroke-width="2.4" stroke-linejoin="round"/>
+    <rect x="24" y="30" width="16" height="19" rx="5" fill="${WHITE}"/>
+    <rect x="26.5" y="33" width="11" height="7" rx="2.5" fill="${GLASS}"/>
+    <path d="M32 9c3 4 5 9 5.4 14H26.6C27 18 29 13 32 9z" fill="${WHITE}" opacity=".35"/>`,
   cycle: (c) => `
     <rect x="29.4" y="2" width="5.2" height="19" rx="2.6" fill="${DARK}"/><rect x="29.4" y="43" width="5.2" height="19" rx="2.6" fill="${DARK}"/>
     <line x1="32" y1="14" x2="32" y2="52" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/>

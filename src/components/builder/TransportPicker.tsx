@@ -3,7 +3,7 @@ import { TRANSPORTS, type Transport } from "@/lib/transport";
 /** Pick the mode of transport used to reach a station. */
 export default function TransportPicker({ value, onChange }: { value: Transport; onChange: (t: Transport) => void }) {
   return (
-    <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+    <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
       {TRANSPORTS.map((t) => (
         <button
           key={t.id}

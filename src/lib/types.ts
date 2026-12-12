@@ -25,6 +25,8 @@ export type Todo = {
   position: number;
   due_date: string | null; // when the activity happens (local date/time at the place)
   due_time: string | null;
+  lat: number | null; // optional map location of this sub-station
+  lng: number | null;
   due_end_time: string | null; // end of the time window
   transport: Transport | null; // how you get to this activity from the previous one
   logistics: string | null; // walking directions / practical notes

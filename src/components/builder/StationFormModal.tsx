@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { TRANSPORTS, type Transport } from "@/lib/transport";
 
-type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string };
+type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string; lat: number | null; lng: number | null };
 import FilePicker, { type PickItem } from "../FilePicker";
 import { whereAmI } from "@/lib/capture";
 import TransportPicker from "./TransportPicker";
@@ -45,7 +45,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [todos, setTodos] = useState<TodoDraft[]>(
     (station?.todos ?? []).map((t) => ({
       id: t.id, text: t.text, date: t.due_date ?? "", time: t.due_time?.slice(0, 5) ?? "", endTime: t.due_end_time?.slice(0, 5) ?? "",
-      transport: t.transport ?? "", logistics: t.logistics ?? "",
+      transport: t.transport ?? "", logistics: t.logistics ?? "", lat: t.lat, lng: t.lng,
     })),
   );
   const [files, setFiles] = useState<PickItem[]>([]);
@@ -189,12 +189,27 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     }
   }
 
+  /** Sets an activity's map location from the device or by searching its name. */
+  async function locateActivity(i: number, how: "device" | "search") {
+    const t = todos[i];
+    try {
+      const c = how === "device" ? await getPosition() : t.text.trim() ? await geocode(`${t.text.trim()} ${name.trim()}`) : null;
+      if (!c) return setError(how === "device" ? "Could not read your location." : "Nothing found for that activity name.");
+      setError("");
+      setTodos((prev) => prev.map((x, j) => (j === i ? { ...x, lat: c.lat, lng: c.lng } : x)));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   const schedule = (t: TodoDraft) => ({
     due_date: t.date || null,
     due_time: t.date && t.time ? t.time : null,
     due_end_time: t.date && t.time && t.endTime ? t.endTime : null,
     transport: t.transport || null,
     logistics: t.logistics.trim() || null,
+    lat: t.lat,
+    lng: t.lng,
   });
   const pickSchedule = (o: Todo) => ({
     due_date: o.due_date,
@@ -202,6 +217,8 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     due_end_time: o.due_end_time?.slice(0, 5) ?? null,
     transport: o.transport,
     logistics: o.logistics,
+    lat: o.lat,
+    lng: o.lng,
   });
   const input = "mb-3 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base sm:text-sm";
   const label = "mb-1 block text-xs font-medium text-slate-500";
@@ -230,7 +247,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         <label className={label}>Description (optional)</label>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
 
-        <label className={label}>To-do list with date &amp; time (tap an item on the card to add photos, videos and notes)</label>
+        <label className={label}>Activities at this station (sub-stations) · each has its own time, transport and optional map location</label>
         <ul className="mb-2 space-y-2">
           {todos.map((t, i) => (
             <li key={t.id ?? `new-${i}`} className="rounded-xl bg-slate-50 p-2">
@@ -289,12 +306,24 @@ export default function StationFormModal({ tripId, station, position, onClose, o
                   onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, logistics: e.target.value } : x)))}
                   className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:text-sm"
                 />
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button type="button" onClick={() => locateActivity(i, "search")} className="rounded-lg bg-slate-200 px-2.5 py-1.5 hover:bg-slate-300">🔎 Find on map</button>
+                  <button type="button" onClick={() => locateActivity(i, "device")} className="rounded-lg bg-slate-200 px-2.5 py-1.5 hover:bg-slate-300">📍 Use my location</button>
+                  {t.lat != null && t.lng != null ? (
+                    <span className="text-slate-600">
+                      {t.lat.toFixed(5)}, {t.lng.toFixed(5)}{" "}
+                      <button type="button" aria-label="Clear location" onClick={() => setTodos(todos.map((x, j) => (j === i ? { ...x, lat: null, lng: null } : x)))} className="text-red-500">✕</button>
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">no location (the journey will skip the map for this hop)</span>
+                  )}
+                </div>
               </div>
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "", endTime: "", transport: "", logistics: "" }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
-          + Add to-do
+        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "", endTime: "", transport: "", logistics: "", lat: null, lng: null }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
+          + Add activity
         </button>
 
         <label className={label}>Card icon</label>

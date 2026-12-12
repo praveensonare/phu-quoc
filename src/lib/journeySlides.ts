@@ -1,4 +1,4 @@
-import type { Media, Station } from "./types";
+import type { Media, Station, Todo } from "./types";
 import { formatEta } from "./format";
 
 const extra = (m: Media) => ({ title: m.title, description: m.description, when: formatEta(m.taken_date, m.taken_time) });
@@ -14,16 +14,20 @@ export type Slide = {
   label?: string; // the to-do this belongs to
 };
 
-/** Everything worth showing for a station, in order: its own media, then each to-do's entries. */
+const noteOrMedia = (m: Media, label?: string): Slide | null =>
+  m.kind === "note" ? { id: m.id, kind: "note", caption: m.caption, label, ...extra(m) } : m.url ? { id: m.id, kind: m.kind, url: m.url, caption: m.caption, label, ...extra(m) } : null;
+
+/** A station's own slides: its activity plan first, then media attached to the station itself. */
 export function slidesOf(s: Station): Slide[] {
-  const own = s.media.filter((m) => m.url && m.kind !== "note");
   const slides: Slide[] = s.todos.length ? [{ id: `plan-${s.id}`, kind: "plan" }] : [];
-  slides.push(...own.map((m) => ({ id: m.id, kind: m.kind as "image" | "video", url: m.url, caption: m.caption, ...extra(m) })));
-  for (const t of s.todos) {
-    for (const m of t.media) {
-      if (m.kind === "note") slides.push({ id: m.id, kind: "note", caption: m.caption, label: t.text, ...extra(m) });
-      else if (m.url) slides.push({ id: m.id, kind: m.kind, url: m.url, caption: m.caption, label: t.text, ...extra(m) });
-    }
+  for (const m of s.media) {
+    const sl = noteOrMedia(m);
+    if (sl) slides.push(sl);
   }
   return slides;
+}
+
+/** An activity (sub-station)'s slides: the photos, videos and notes added under it. */
+export function slidesOfTodo(t: Todo): Slide[] {
+  return t.media.flatMap((m) => noteOrMedia(m) ?? []);
 }

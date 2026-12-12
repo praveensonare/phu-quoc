@@ -1,4 +1,4 @@
-export type Transport = "plane" | "car" | "cable_car" | "walk" | "train" | "buggy" | "cycle";
+export type Transport = "plane" | "car" | "cable_car" | "walk" | "train" | "buggy" | "cycle" | "water_taxi";
 
 export type TransportMode = {
   id: Transport;
@@ -18,6 +18,7 @@ export const TRANSPORTS: TransportMode[] = [
   { id: "walk", label: "Walk", emoji: "🚶", verb: "Walking to", seconds: 4, color: "#16a34a", dash: "1 9", arc: false },
   { id: "train", label: "Train", emoji: "🚆", verb: "Taking the train to", seconds: 5, color: "#dc2626", dash: "14 4 2 4", arc: false },
   { id: "buggy", label: "Buggy", emoji: "🛺", verb: "Cruising by buggy to", seconds: 4.5, color: "#ea580c", dash: "6 6", arc: false },
+  { id: "water_taxi", label: "Water taxi", emoji: "🚤", verb: "Taking a water taxi to", seconds: 5, color: "#0284c7", dash: "3 7", arc: false },
   { id: "cycle", label: "Cycle", emoji: "🚴", verb: "Cycling to", seconds: 4.5, color: "#0891b2", dash: "4 8", arc: false },
 ];
 
