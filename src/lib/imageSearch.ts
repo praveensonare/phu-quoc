@@ -8,19 +8,22 @@ export type ImageHit = {
 
 const strip = (s: string) => s.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
-async function commons(q: string, signal?: AbortSignal): Promise<ImageHit[]> {
+type Page = { hits: ImageHit[]; next: number | null };
+
+/** One page of Wikimedia Commons results; `next` is the offset of the following page (null at the end). */
+async function commons(q: string, offset: number, signal?: AbortSignal): Promise<Page> {
   const params = new URLSearchParams({
-    action: "query", generator: "search", gsrsearch: q, gsrnamespace: "6", gsrlimit: "15",
+    action: "query", generator: "search", gsrsearch: q, gsrnamespace: "6", gsrlimit: "12", gsroffset: String(offset),
     prop: "imageinfo", iiprop: "url|mime|extmetadata", iiurlwidth: "900", format: "json", origin: "*",
   });
   const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal });
-  if (!res.ok) return [];
+  if (!res.ok) return { hits: [], next: null };
   const json = await res.json();
   const pages = Object.values(json.query?.pages ?? {}) as {
     index: number; title: string;
     imageinfo?: { thumburl: string; mime: string; descriptionurl: string; extmetadata: Record<string, { value: string }> }[];
   }[];
-  return pages
+  const hits = pages
     .sort((a, b) => a.index - b.index)
     .flatMap((p) => {
       const ii = p.imageinfo?.[0];
@@ -33,12 +36,29 @@ async function commons(q: string, signal?: AbortSignal): Promise<ImageHit[]> {
         source: ii.descriptionurl,
       }];
     });
+  const next = json.continue?.gsroffset;
+  return { hits, next: typeof next === "number" ? next : null };
 }
 
-/** Finds freely-licensed photos (Wikimedia Commons) for a place name. */
-export async function searchImages(name: string, signal?: AbortSignal): Promise<ImageHit[]> {
-  const first = await commons(`${name} Phu Quoc`, signal);
-  const more = first.length < 4 ? await commons(name, signal) : [];
-  const seen = new Set<string>();
-  return [...first, ...more].filter((h) => !seen.has(h.title) && seen.add(h.title)).slice(0, 8);
+export type ImageSearch = { hits: ImageHit[]; next: number | null; query: string };
+
+/**
+ * Finds freely-licensed photos (Wikimedia Commons). With `nearPhuQuoc`, "Phu Quoc" is added to the search first
+ * (falling back to the plain words when that finds too little). Pass `offset` (and the returned `query`) for more.
+ */
+export async function searchImages(
+  words: string,
+  { nearPhuQuoc = true, offset = 0, query, signal }: { nearPhuQuoc?: boolean; offset?: number; query?: string; signal?: AbortSignal } = {},
+): Promise<ImageSearch> {
+  if (query) {
+    const p = await commons(query, offset, signal); // "show more": continue the same search
+    return { ...p, query };
+  }
+  const w = words.trim();
+  if (nearPhuQuoc && !/qu[oố]c/i.test(w)) {
+    const first = await commons(`${w} Phu Quoc`, 0, signal);
+    if (first.hits.length >= 4) return { ...first, query: `${w} Phu Quoc` };
+  }
+  const plain = await commons(w, 0, signal);
+  return { ...plain, query: w };
 }

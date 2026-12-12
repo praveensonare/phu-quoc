@@ -6,6 +6,7 @@ type TodoDraft = { id?: string; text: string; date: string; time: string; endTim
 import FilePicker, { type PickItem } from "../FilePicker";
 import { whereAmI } from "@/lib/capture";
 import TransportPicker from "./TransportPicker";
+import PlaceSuggestions from "./PlaceSuggestions";
 import Modal from "../Modal";
 import ImageCropper from "../travellers/ImageCropper";
 import IconPicker from "./IconPicker";
@@ -50,6 +51,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   );
   const [files, setFiles] = useState<PickItem[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
+  const [activeTodo, setActiveTodo] = useState<number | null>(null); // activity row whose name gets place suggestions
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -243,6 +245,15 @@ export default function StationFormModal({ tripId, station, position, onClose, o
       <form onSubmit={save}>
         <label className={label}>Station name</label>
         <input required value={name} onChange={(e) => setName(e.target.value)} className={input} placeholder="e.g. Sao Beach" />
+        <PlaceSuggestions
+          query={name}
+          onPick={(h) => {
+            setName(h.name);
+            setCoords({ lat: h.lat, lng: h.lng });
+            setSource("saved"); // the chosen place's own location: don't look it up again on save
+            setGeo("idle");
+          }}
+        />
 
         <label className={label}>Description (optional)</label>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
@@ -257,9 +268,18 @@ export default function StationFormModal({ tripId, station, position, onClose, o
                   value={t.text}
                   onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
                   placeholder="e.g. Ride the cable car"
+                  onFocus={() => setActiveTodo(i)}
                   className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm"
                 />
                 <button type="button" aria-label="Remove to-do" onClick={() => setTodos(todos.filter((_, j) => j !== i))} className="px-2 text-xl text-red-500">×</button>
+              </div>
+              <div className="mt-2 pl-5">
+                <PlaceSuggestions
+                  query={t.text}
+                  near={coords}
+                  active={activeTodo === i}
+                  onPick={(h) => setTodos((prev) => prev.map((x, j) => (j === i ? { ...x, text: h.name, lat: h.lat, lng: h.lng } : x)))}
+                />
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2 pl-5">
                 <input
