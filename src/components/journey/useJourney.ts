@@ -35,10 +35,16 @@ function stepHour(st: Step, stationCount: number) {
  */
 export function useJourney(stations: Station[]) {
   // Only the journey up to the present is played; it grows as time passes (checked every minute).
-  const [now, setNow] = useState(tripNowKey);
+  // The clock is read only in the browser (never during the prerender).
+  const [now, setNow] = useState("");
   useEffect(() => {
-    const t = setInterval(() => setNow(tripNowKey()), 60_000);
-    return () => clearInterval(t);
+    const tick = () => setNow(tripNowKey());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 60_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
   }, []);
   const allSteps = useMemo(() => buildSteps(stations), [stations]);
   const steps = useMemo(() => stepsUntil(allSteps, now), [allSteps, now]);
