@@ -36,6 +36,11 @@ function stepHour(st: Step, stationCount: number) {
 export function useJourney(stations: Station[]) {
   const steps = useMemo(() => buildSteps(stations), [stations]);
   const pts = useMemo(() => resolvePoints(steps), [steps]); // a map position for every step
+  // Every leg of the journey (from step i to step i+1), for the closing recap map.
+  const legs = useMemo(
+    () => steps.slice(1).flatMap((st, i) => (hasPt(pts[i]) && hasPt(pts[i + 1]) ? [{ key: i, from: pts[i], to: pts[i + 1], mode: st.mode }] : [])),
+    [steps, pts],
+  );
   const [visit, setVisit] = useState(0); // bumped on each arrival, so a stop's photos and videos always start over
   const [s, setS] = useState<State>({ scene: "intro", index: 0, playing: true });
   const [speed, setSpeed] = useState(1); // index into SPEEDS
@@ -83,7 +88,7 @@ export function useJourney(stations: Station[]) {
   return {
     ...s, steps, step, nextStep, hour, last, speed, setSpeed, rate,
     stationIndex: shown?.stationIndex ?? 0, // which station's dot is lit
-    visit,
+    visit, legs,
     focus: pts[s.index] ?? null, // where the mini map looks
     legFrom, legTo, legMode: nextStep?.mode, legKey: `${s.index}`,
     mapTravel: mapLeg,

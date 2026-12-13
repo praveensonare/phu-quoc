@@ -48,12 +48,14 @@ export default function ExploreView() {
   const [openTodo, setOpenTodo] = useState<{ stationId: string; todoId: string }>();
   const [viewing, setViewing] = useState<{ media: Media; station: Station }>();
 
-  const mapMode: MapMode = j.scene === "map" ? "browse" : j.mapTravel ? "travel" : "mini";
+  const mapMode: MapMode = j.scene === "map" ? "browse" : j.scene === "thanks" ? "recap" : j.mapTravel ? "travel" : "mini";
   const mapClass =
     mapMode === "browse"
       ? "absolute inset-0 z-0"
       : mapMode === "travel"
         ? "absolute inset-0 z-20"
+        : mapMode === "recap"
+          ? "absolute inset-0 z-[5]"
         : `absolute right-2 top-14 z-20 h-28 w-28 overflow-hidden rounded-2xl border-2 border-white/80 shadow-2xl pointer-events-none transition-opacity sm:right-3 sm:top-14 sm:h-36 sm:w-48 ${
             j.scene === "station" ? "opacity-100" : "opacity-0"
           } ${j.playing ? "max-sm:hidden" : ""}`;
@@ -113,6 +115,7 @@ export default function ExploreView() {
             stations={stations}
             mode={mapMode}
             active={j.scene === "map" ? undefined : j.focus}
+            recap={j.scene === "thanks" ? j.legs : undefined}
             travel={j.mapTravel && j.legFrom && j.legTo && j.legMode ? { from: j.legFrom, to: j.legTo, mode: j.legMode, key: j.legKey } : undefined}
             playing={j.playing}
             rate={j.rate}

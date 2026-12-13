@@ -67,10 +67,11 @@ const modeBadge = (emoji: string) =>
     iconAnchor: [12, 12],
   });
 
-export type MapMode = "browse" | "mini" | "travel";
+export type MapMode = "browse" | "mini" | "travel" | "recap";
 /** A point on the journey (a station or one of its activities). */
 type MapPt = Loc & { id: string; name?: string };
 export type MapTravel = { from: MapPt; to: MapPt; mode: Transport; key: string };
+export type MapLeg = { key: number; from: MapPt; to: MapPt; mode: Transport }; // one leg of the finished journey
 
 const SUB_ZOOM = 14; // activities show at this zoom and closer
 const CARD_ZOOM = 15; // media cards appear at this zoom and closer
@@ -137,9 +138,13 @@ function stepMarker(map: L.Map, a: ReturnType<typeof along>, n: number) {
 
 /** A leg that was already travelled, kept on the map: footprints for walking, a coloured line for everything else. */
 function drawTrace(map: L.Map, layer: L.LayerGroup, leg: { mode: TransportMode; pts: LL[] }) {
-  if (leg.mode.id === "walk") {
-    const a = along(leg.pts.map((p) => map.latLngToContainerPoint(p)));
+  const a = leg.mode.id === "walk" ? along(leg.pts.map((p) => map.latLngToContainerPoint(p))) : null;
+  if (a && a.total >= 150) {
     for (let n = 1; n * a.step < a.total; n++) stepMarker(map, a, n).addTo(layer);
+  } else if (a) {
+    // zoomed far out, footprints would be specks: a dotted line stands in for them
+    L.polyline(leg.pts, { color: "#fff", weight: 7, opacity: 0.6, lineCap: "round" }).addTo(layer);
+    L.polyline(leg.pts, { color: leg.mode.color, weight: 3.5, opacity: 0.9, dashArray: "1 6", lineCap: "round" }).addTo(layer);
   } else {
     L.polyline(leg.pts, { color: "#fff", weight: 9, opacity: 0.55, lineCap: "round", lineJoin: "round" }).addTo(layer);
     L.polyline(leg.pts, { color: leg.mode.color, weight: 5, opacity: 0.8, lineCap: "round", lineJoin: "round", dashArray: leg.mode.dash ?? undefined }).addTo(layer);
@@ -153,6 +158,7 @@ export default function StationMap({
   mode = "browse",
   active,
   travel,
+  recap,
   playing = true,
   rate = 1,
   onTravelDone,
@@ -163,6 +169,7 @@ export default function StationMap({
   mode?: MapMode;
   active?: MapPt | null; // where the journey currently is (mini mode)
   travel?: MapTravel; // leg being animated (travel mode)
+  recap?: MapLeg[]; // every leg of the journey (recap mode, shown at the end)
   playing?: boolean;
   rate?: number; // playback speed multiplier
   onTravelDone?: () => void;
@@ -174,7 +181,7 @@ export default function StationMap({
   const openRef = useRef(onOpenMedia);
   const [zoom, setZoom] = useState(10);
   const travelLayerRef = useRef<L.LayerGroup | null>(null);
-  const tracesRef = useRef<{ key: number; legs: { mode: TransportMode; pts: LL[] }[] }>({ key: -2, legs: [] }); // legs travelled so far, kept on the map
+  const tracesRef = useRef<{ key: number; legs: { key: number; mode: TransportMode; pts: LL[] }[] }>({ key: -2, legs: [] }); // legs travelled so far, kept on the map
   const playingRef = useRef(playing);
   const doneRef = useRef(onTravelDone);
   const rateRef = useRef(rate);
@@ -231,7 +238,8 @@ export default function StationMap({
 
     const located = stations.filter((s) => s.lat != null && s.lng != null);
     const path = located.map((s) => [s.lat!, s.lng!] as [number, number]);
-    for (let i = 1; i < located.length; i++) {
+    if (mode === "browse") tracesRef.current.legs.forEach((leg) => drawTrace(map, layer, leg)); // what was travelled stays on the map
+    for (let i = 1; mode !== "recap" && i < located.length; i++) {
       const m = transportOf(located[i].transport);
       const pts = legPath(ll(located[i - 1]), ll(located[i]), m);
       L.polyline(pts, { color: m.color, weight: 4, opacity: 0.85, dashArray: m.dash ?? undefined }).addTo(layer);
@@ -287,7 +295,7 @@ export default function StationMap({
   // Camera follows the journey: whole route in browse, the current station in mini mode.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || mode === "travel") return;
+    if (!map || mode === "travel" || mode === "recap") return;
     const t = setTimeout(() => {
       map.invalidateSize();
       if (mode === "mini" && active && isLoc(active)) map.setView(ll(active), 14, { animate: false });
@@ -321,9 +329,9 @@ export default function StationMap({
       const pts = resample(road ?? legPath(a, b, m), 160);
       map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: walking ? 18 : 17, animate: false });
 
-      // Earlier legs of this journey stay drawn; a jump to another place in the journey starts the trail afresh.
+      // Earlier legs of this journey stay drawn.
       const k = Number(travel.key);
-      if (k !== tracesRef.current.key + 1) tracesRef.current.legs = [];
+      if (k <= tracesRef.current.key) tracesRef.current.legs = []; // going back or restarting starts a fresh trail; skipping ahead keeps it
       tracesRef.current.key = k;
       tracesRef.current.legs.forEach((leg) => drawTrace(map, layer, leg));
       let recorded = false;
@@ -373,7 +381,7 @@ export default function StationMap({
         }
         if (e >= 1 && !recorded) {
           recorded = true;
-          tracesRef.current.legs.push({ mode: m, pts });
+          tracesRef.current.legs.push({ key: k, mode: m, pts });
         }
         if (elapsed >= total + HOLD) doneRef.current?.();
         else raf = requestAnimationFrame(tick);
@@ -388,6 +396,37 @@ export default function StationMap({
       layer.clearLayers();
     };
   }, [mode, travel?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The whole journey's tracks, drawn when it ends: recorded legs as travelled, the rest from their street routes.
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = travelLayerRef.current;
+    if (!map || !layer || mode !== "recap" || !recap?.length) return;
+    let stopped = false;
+    const ctrl = new AbortController();
+    map.invalidateSize();
+    // Frame the island trail; the long flights run off the edge of the view instead of shrinking everything.
+    const local = recap.filter((l) => l.mode !== "plane");
+    const all = (local.length ? local : recap).flatMap((l) => [ll(l.from), ll(l.to)]);
+    map.fitBounds(L.latLngBounds(all).pad(0.12), { paddingTopLeft: [10, 60], paddingBottomRight: [10, 330], maxZoom: 16, animate: false });
+    (async () => {
+      for (const leg of recap) {
+        if (stopped) return;
+        const m = transportOf(leg.mode);
+        const a = ll(leg.from);
+        const b = ll(leg.to);
+        const done = tracesRef.current.legs.find((t) => t.key === leg.key);
+        const pts = done?.pts ?? resample((isRouted(m.id) ? await routeLeg(a, b, m.id, ctrl.signal) : null) ?? legPath(a, b, m), 160);
+        if (stopped) return;
+        drawTrace(map, layer, { mode: m, pts });
+      }
+    })();
+    return () => {
+      stopped = true;
+      ctrl.abort();
+      layer.clearLayers();
+    };
+  }, [mode, recap]);
 
   // Fly to the station picked in the list.
   useEffect(() => {
