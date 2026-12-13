@@ -58,7 +58,7 @@ export default function JourneyStage({
           <span className="rise rounded-full bg-black/55 px-5 py-3 text-base font-semibold text-white shadow-xl backdrop-blur">⏸ Paused · tap the picture to resume</span>
         </div>
       )}
-      {j.scene === "thanks" && <ThanksScene travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
+      {j.scene === "thanks" && <ThanksScene soFar={j.upcoming} travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
 
       <div className={`absolute right-2 top-2 z-30 gap-2 sm:right-3 sm:top-3 sm:flex ${chrome ? "flex" : "hidden"}`}>
         {full && (
@@ -109,7 +109,7 @@ export default function JourneyStage({
 
       {j.scene !== "intro" && j.scene !== "thanks" && (
         <JourneyControls
-          total={stations.length} index={j.stationIndex} playing={j.playing} hour={j.hour} weather={weather}
+          total={j.stationCount} index={j.stationIndex} playing={j.playing} hour={j.hour} weather={weather}
           hideOnPhone={!chrome} speed={j.speed} onSpeed={j.setSpeed} onPrev={j.prev} onToggle={j.toggle} onNext={j.next} onJump={j.begin} onMap={j.showMap}
         />
       )}

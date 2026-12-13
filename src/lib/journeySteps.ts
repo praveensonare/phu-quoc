@@ -58,3 +58,37 @@ export function anchorAt(steps: Step[], k: number): Pt | null {
   for (let i = k; i >= 0; i--) if (hasPt(steps[i]?.pt)) return steps[i].pt;
   return null;
 }
+
+const TRIP_TZ = "Asia/Ho_Chi_Minh";
+
+/** The current moment at the trip, as "YYYY-MM-DD HH:MM" (comparable with the stored local dates/times). */
+export function tripNowKey(now = new Date()) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: TRIP_TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(now)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+const key = (date: string | null, time: string | null) => (date ? `${date} ${(time ?? "00:00").slice(0, 5)}` : null);
+
+/** Has this step already happened by `now`? It has photos/notes, or its planned date/time has come. */
+function reached(st: Step, now: string) {
+  if (st.station.kind === "start") return true;
+  if (st.todo) {
+    if (st.todo.media.length) return true;
+    const k = key(st.todo.due_date ?? st.station.eta_date, st.todo.due_time);
+    return k != null && k <= now;
+  }
+  if (st.station.media.length) return true;
+  const k = key(st.station.eta_date, st.station.eta_time);
+  return k != null && k <= now;
+}
+
+/** The journey so far: every step up to the last one that has happened by `now` (future plans are not played). */
+export function stepsUntil(steps: Step[], now: string): Step[] {
+  let last = 0;
+  steps.forEach((st, i) => reached(st, now) && (last = i));
+  return steps.slice(0, last + 1);
+}

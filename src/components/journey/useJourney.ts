@@ -1,8 +1,8 @@
 "use client";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Station } from "@/lib/types";
 import { clamp, hourOf } from "@/lib/sky";
-import { buildSteps, hasPt, resolvePoints, type Step } from "@/lib/journeySteps";
+import { buildSteps, hasPt, resolvePoints, stepsUntil, tripNowKey, type Step } from "@/lib/journeySteps";
 
 /** Speed options relative to normal ("1×"), which itself runs 1.5× faster than the original pace. */
 export const SPEEDS = [
@@ -34,7 +34,15 @@ function stepHour(st: Step, stationCount: number) {
  * intro → (step → travel)* → thanks, or the plain map.
  */
 export function useJourney(stations: Station[]) {
-  const steps = useMemo(() => buildSteps(stations), [stations]);
+  // Only the journey up to the present is played; it grows as time passes (checked every minute).
+  const [now, setNow] = useState(tripNowKey);
+  useEffect(() => {
+    const t = setInterval(() => setNow(tripNowKey()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const allSteps = useMemo(() => buildSteps(stations), [stations]);
+  const steps = useMemo(() => stepsUntil(allSteps, now), [allSteps, now]);
+  const upcoming = allSteps.length > steps.length; // part of the plan is still ahead
   const pts = useMemo(() => resolvePoints(steps), [steps]); // a map position for every step
   // Every leg of the journey (from step i to step i+1), for the closing recap map.
   const legs = useMemo(
@@ -42,15 +50,20 @@ export function useJourney(stations: Station[]) {
     [steps, pts],
   );
   const [visit, setVisit] = useState(0); // bumped on each arrival, so a stop's photos and videos always start over
-  const [s, setS] = useState<State>({ scene: "intro", index: 0, playing: true });
+  const [raw, setS] = useState<State>({ scene: "intro", index: 0, playing: true });
   const [speed, setSpeed] = useState(1); // index into SPEEDS
   const rate = BASE_RATE * SPEEDS[speed].factor;
-  const last = steps.length - 1;
+  const last = Math.max(0, steps.length - 1);
+  const s = raw.index > last ? { ...raw, index: last } : raw;
+  const stationCount = (steps[last]?.stationIndex ?? 0) + 1; // stations reached so far
 
   /** Start at a station, or at one of its activities. */
   const begin = useCallback(
     (stationIndex = 0, todoId?: string) => {
-      const k = steps.findIndex((st) => st.stationIndex === stationIndex && (todoId ? st.todo?.id === todoId : st.kind === "station"));
+      // A stop not reached yet starts at the latest one reached.
+      let k = todoId ? steps.findIndex((st) => st.todo?.id === todoId) : -1;
+      if (k < 0) k = steps.findIndex((st) => st.stationIndex === stationIndex && st.kind === "station");
+      if (k < 0) k = stationIndex > 0 ? steps.length - 1 : 0;
       setVisit((v) => v + 1);
       setS({ scene: "station", index: Math.max(0, k), playing: true });
     },
@@ -67,7 +80,7 @@ export function useJourney(stations: Station[]) {
   }, [last]);
   const prev = useCallback(() => {
     setVisit((v) => v + 1);
-    setS((p) => (p.scene === "thanks" ? { ...p, scene: "station", index: last } : { ...p, scene: "station", index: Math.max(0, p.index - 1) }));
+    setS((p) => (p.scene === "thanks" ? { ...p, scene: "station", index: last } : { ...p, scene: "station", index: Math.max(0, Math.min(p.index, last) - 1) }));
   }, [last]);
   const toggle = useCallback(() => setS((p) => ({ ...p, playing: !p.playing })), []);
   const showMap = useCallback(() => setS((p) => ({ ...p, scene: "map" })), []);
@@ -86,7 +99,7 @@ export function useJourney(stations: Station[]) {
   const mapLeg = inTravel && hasPt(legFrom) && hasPt(legTo) && (legFrom.lat !== legTo.lat || legFrom.lng !== legTo.lng);
 
   return {
-    ...s, steps, step, nextStep, hour, last, speed, setSpeed, rate,
+    ...s, steps, step, nextStep, hour, last, speed, setSpeed, rate, stationCount, upcoming,
     stationIndex: shown?.stationIndex ?? 0, // which station's dot is lit
     visit, legs,
     focus: pts[s.index] ?? null, // where the mini map looks
