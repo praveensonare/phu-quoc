@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { trip as fallback } from "@/data/trip";
 import { formatRange } from "@/lib/formatDates";
@@ -39,6 +39,16 @@ export default function ExploreView() {
       setFull(false);
     },
   };
+  // Coming from "Explore" on the landing page (?play=1): start the journey straight away, in full screen.
+  const autoPlayed = useRef(false);
+  const begin = j.begin;
+  useEffect(() => {
+    if (autoPlayed.current || loading || stations.length === 0) return;
+    if (new URLSearchParams(window.location.search).get("play") !== "1") return;
+    autoPlayed.current = true;
+    window.history.replaceState(null, "", window.location.pathname); // a reload shows the itinerary
+    begin(0);
+  }, [loading, stations.length, begin]);
   useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);

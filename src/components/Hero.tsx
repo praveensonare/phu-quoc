@@ -16,7 +16,7 @@ export default function Hero() {
         <TripHeading />
         <Travellers />
         <Link
-          href="/explore"
+          href="/explore?play=1"
           className="rounded-full bg-white px-8 py-3 text-lg font-semibold text-teal-800 shadow-lg transition hover:scale-105"
         >
           Explore →
