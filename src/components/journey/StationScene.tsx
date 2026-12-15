@@ -34,6 +34,11 @@ export default function StationScene({
   }, [onDone]);
 
   const slide = slides[i];
+  // Fetch the next photo while this one shows, so it appears instantly.
+  const upNext = slides[i + 1];
+  useEffect(() => {
+    if (upNext?.kind === "image" && upNext.url) new Image().src = upNext.url;
+  }, [upNext]);
   const advance = () => (i < slides.length - 1 ? setI(i + 1) : doneRef.current());
 
   // Timed slides (photos, notes, and the title card when there is no media).

@@ -1,25 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { detailColumns, type Details } from "./capture";
+import { compressImage, compressVideo } from "./compress";
 
 export const BUCKET = "trip-media";
 export const ICON_BUCKET = "station-icons";
-
-/** Shrinks large phone photos before upload (keeps GIFs / unsupported formats as-is). */
-async function compressImage(file: File, max = 1600): Promise<Blob> {
-  if (file.type === "image/gif") return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * scale);
-    c.height = Math.round(bmp.height * scale);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close();
-    return await new Promise((r) => c.toBlob((b) => r(b ?? file), "image/jpeg", 0.82));
-  } catch {
-    return file;
-  }
-}
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // the storage bucket's per-file limit
 
 /** Uploads to Storage and records the path in station_media. */
 export async function uploadMedia(
@@ -27,13 +12,16 @@ export async function uploadMedia(
   tripId: string,
   stationId: string,
   file: File,
-  opts: { todoId?: string; caption?: string; details?: Details } = {},
+  opts: { todoId?: string; caption?: string; details?: Details; onStage?: (stage: "compress" | "upload", progress?: number) => void } = {},
 ) {
   const isImage = file.type.startsWith("image/");
-  const body = isImage ? await compressImage(file) : file;
-  const ext = isImage && body !== file ? "jpg" : (file.name.split(".").pop() || "bin").toLowerCase();
+  opts.onStage?.("compress");
+  const { blob, ext, type } = isImage ? await compressImage(file) : await compressVideo(file, (p) => opts.onStage?.("compress", p));
+  if (blob.size > MAX_UPLOAD_BYTES) throw new Error("too large");
+  opts.onStage?.("upload");
   const path = `${tripId}/${stationId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, body, { contentType: body.type || file.type });
+  // Files never change once uploaded, so browsers may cache them for a long time.
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: type || file.type, cacheControl: "31536000" });
   if (error) throw error;
   const { error: dbErr } = await sb
     .from("station_media")

@@ -3,12 +3,11 @@ import { useState } from "react";
 import Modal from "../Modal";
 import FilePicker, { type PickItem } from "../FilePicker";
 import { getSupabase } from "@/lib/supabase";
-import { uploadMedia } from "@/lib/media";
+import { MAX_UPLOAD_BYTES, uploadMedia } from "@/lib/media";
 import { localStamp } from "@/lib/capture";
 import type { Station } from "@/lib/types";
 
 const MAX_FILES = 20;
-const MAX_BYTES = 50 * 1024 * 1024; // the storage bucket's per-file limit
 
 /** One upload = up to 20 photos/videos sharing one title and description, tagged to the station or one of its activities. */
 export default function UploadModal({ station, onClose, onDone }: { station: Station; onClose: () => void; onDone: () => void }) {
@@ -23,29 +22,33 @@ export default function UploadModal({ station, onClose, onDone }: { station: Sta
     e.preventDefault();
     const sb = getSupabase()!;
     setError("");
-    const tooBig = files.filter((f) => f.file.size > MAX_BYTES);
-    if (tooBig.length) return setError(`Too large (50 MB max): ${tooBig.map((f) => f.file.name).join(", ")}. Remove them and try again.`);
     // The tagged activity's location if it has one, else the station's; no device GPS is needed.
     const todo = station.todos.find((t) => t.id === target);
     const at = todo?.lat != null && todo.lng != null ? todo : station;
     const where = at.lat != null && at.lng != null ? { lat: at.lat, lng: at.lng, loc_source: "station" as const } : { lat: null, lng: null, loc_source: null };
     const stamp = localStamp();
     const failed: string[] = [];
+    const failedFiles: PickItem[] = [];
     for (let i = 0; i < files.length; i++) {
-      setBusy(`Uploading ${i + 1} of ${files.length}…`);
+      const n = `${i + 1} of ${files.length}`;
+      setBusy(`Uploading ${n}…`);
       try {
         await uploadMedia(sb, station.trip_id, station.id, files[i].file, {
           todoId: todo?.id,
+          onStage: (stage, p) =>
+            setBusy(stage === "upload" ? `Uploading ${n}…` : `Compressing ${n}…${p != null ? ` ${Math.round(p * 100)}%` : ""}`),
           details: { title, description, stamp, where },
         });
-      } catch {
-        failed.push(files[i].file.name);
+      } catch (err) {
+        const big = err instanceof Error && err.message === "too large";
+        failedFiles.push(files[i]);
+        failed.push(big ? `${files[i].file.name} (over ${MAX_UPLOAD_BYTES / 1024 / 1024} MB even after compressing)` : files[i].file.name);
       }
     }
     setBusy("");
     onDone();
     if (failed.length) {
-      setFiles((prev) => prev.filter((f) => failed.includes(f.file.name)));
+      setFiles(failedFiles);
       setError(`${files.length - failed.length} uploaded. These failed, so tap Upload to retry: ${failed.join(", ")}`);
     } else onClose();
   }
