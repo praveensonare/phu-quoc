@@ -7,6 +7,7 @@ import { formatRange } from "@/lib/formatDates";
 import { useTrip } from "@/lib/useTrip";
 import { useStations } from "@/lib/useStations";
 import { useTravellers } from "@/lib/useTravellers";
+import { useWakeLock } from "@/lib/useWakeLock";
 import type { Media, Station, Todo } from "@/lib/types";
 import StationList from "./StationList";
 import MediaViewer from "./MediaViewer";
@@ -27,6 +28,8 @@ export default function ExploreView() {
   const { travellers } = useTravellers(trip?.id);
   const journey = useJourney(stations);
   const [full, setFull] = useState(false);
+  // While the journey plays, the screen stays on (no dimming or auto-lock); pausing or leaving lets it sleep again.
+  useWakeLock(journey.playing && (journey.scene === "station" || journey.scene === "travel"));
   // Starting playback goes full screen; going back to the map (or minimising) returns to the itinerary.
   const j = {
     ...journey,
