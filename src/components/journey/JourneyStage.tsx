@@ -45,7 +45,7 @@ export default function JourneyStage({
         <IntroScene title={title} dates={dates} location={location} ready={stations.length > 0} onBegin={() => j.begin(0)} onMap={j.showMap} />
       )}
       {j.scene === "station" && j.step && (
-        <StationScene key={`${j.step.id}-${j.visit}`} step={j.step} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stepDone} />
+        <StationScene key={`${j.step.id}-${j.visit}`} tripTitle={title} step={j.step} total={stations.length} playing={j.playing} rate={j.rate} onDone={j.stepDone} />
       )}
       {inTravel && !j.mapTravel && j.nextStep && <TravelCard key={j.nextStep.id} to={j.nextStep} playing={j.playing} rate={j.rate} onDone={j.travelDone} />}
       {j.mapTravel && j.step && j.nextStep && j.legMode && (
@@ -59,7 +59,7 @@ export default function JourneyStage({
           <span className="rise rounded-full bg-black/55 px-5 py-3 text-base font-semibold text-white shadow-xl backdrop-blur">⏸ Paused · tap the picture to resume</span>
         </div>
       )}
-      {j.scene === "thanks" && <ThanksScene title={title} soFar={j.upcoming} travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
+      {j.scene === "thanks" && <ThanksScene title={title} stations={stations} soFar={j.upcoming} travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
 
       <div className={`absolute right-2 top-2 z-30 gap-2 sm:right-3 sm:top-3 sm:flex ${chrome ? "flex" : "hidden"}`}>
         {full && (

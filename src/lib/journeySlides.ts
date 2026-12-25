@@ -7,6 +7,7 @@ export type Slide = {
   id: string;
   kind: "image" | "video" | "note";
   url?: string;
+  path?: string | null; // where the file is in storage (for downloads)
   caption?: string | null;
   title?: string | null;
   description?: string | null;
@@ -15,7 +16,7 @@ export type Slide = {
 };
 
 const noteOrMedia = (m: Media, label?: string): Slide | null =>
-  m.kind === "note" ? { id: m.id, kind: "note", caption: m.caption, label, ...extra(m) } : m.url ? { id: m.id, kind: m.kind, url: m.url, caption: m.caption, label, ...extra(m) } : null;
+  m.kind === "note" ? { id: m.id, kind: "note", caption: m.caption, label, ...extra(m) } : m.url ? { id: m.id, kind: m.kind, url: m.url, path: m.path, caption: m.caption, label, ...extra(m) } : null;
 
 /** Oldest upload first, so memories play in the order they were added. */
 const byUpload = (ms: Media[]) => [...ms].sort((a, b) => a.created_at.localeCompare(b.created_at));

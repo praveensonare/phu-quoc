@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { useState } from "react";
 import type { Traveller } from "@/lib/useTravellers";
+import type { Station } from "@/lib/types";
+import { downloadTrip, tripFiles } from "@/lib/download";
 
 const LANTERNS = ["🏮", "✨", "🌺", "🏮", "⭐", "🌴", "✨", "🏮"];
 
 /** Closing scene. */
 export default function ThanksScene({
-  title, travellers, soFar = false, onReplay, onMap, onClose,
+  title, stations, travellers, soFar = false, onReplay, onMap, onClose,
 }: {
   title: string;
+  stations: Station[]; // the whole trip, for "download all"
   soFar?: boolean; // the trip is still going: this is the journey up to now
   travellers: Traveller[];
   onReplay: () => void;
@@ -39,6 +43,7 @@ export default function ThanksScene({
           ))}
         </ul>
       )}
+      <DownloadAll title={title} stations={stations} />
       <div className="rise relative z-10 mt-5 flex flex-wrap justify-center gap-2 sm:gap-3" style={{ animationDelay: ".9s" }}>
         <button onClick={onReplay} className="rounded-full bg-white px-6 py-2.5 font-semibold text-teal-800 shadow-xl hover:bg-teal-50">↺ Watch again</button>
         <button onClick={onMap} className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">🗺 Explore the map</button>
@@ -46,6 +51,33 @@ export default function ThanksScene({
         <Link href="/" className="rounded-full bg-white/20 px-6 py-2.5 font-semibold backdrop-blur hover:bg-white/30">🏠 Home</Link>
       </div>
       </div>
+    </div>
+  );
+}
+
+/** Every photo and video of the trip in one ZIP, named in journey order. */
+function DownloadAll({ title, stations }: { title: string; stations: Station[] }) {
+  const count = tripFiles(stations).length;
+  const [state, setState] = useState<{ busy: boolean; text: string }>({ busy: false, text: "" });
+  if (!count) return null;
+  return (
+    <div className="rise mt-4 flex flex-col items-center" style={{ animationDelay: ".75s" }}>
+      <button
+        disabled={state.busy}
+        onClick={async () => {
+          setState({ busy: true, text: "Preparing…" });
+          try {
+            const saved = await downloadTrip(title, stations, (done, total) => setState({ busy: true, text: `Preparing ${done} of ${total}…` }));
+            setState({ busy: false, text: saved ? `✓ Saved ${saved} file${saved > 1 ? "s" : ""} as “${title}.zip”` : "" });
+          } catch (err) {
+            setState({ busy: false, text: (err as Error).message || "Couldn't download. Try again." });
+          }
+        }}
+        className="rounded-full bg-amber-400 px-6 py-2.5 font-semibold text-amber-950 shadow-xl hover:bg-amber-300 disabled:opacity-70"
+      >
+        {state.busy ? state.text : `⬇ Download all photos & videos (${count})`}
+      </button>
+      {!state.busy && state.text && <p className="mt-1.5 text-xs text-white/85">{state.text}</p>}
     </div>
   );
 }

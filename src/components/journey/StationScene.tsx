@@ -8,6 +8,7 @@ import { stationStyle } from "../stationStyle";
 import StationTimes from "../StationTimes";
 import PhotoFrame from "./PhotoFrame";
 import CinemaPlayer from "./CinemaPlayer";
+import DownloadButton from "./DownloadButton";
 
 const IMAGE_MS = 5200;
 const NOTE_MS = 6500;
@@ -15,8 +16,9 @@ const TITLE_MS = 6500;
 
 /** One step of the journey: a station (its media) or one of its activities (sub-station). */
 export default function StationScene({
-  step, total, playing, rate, onDone,
+  step, total, playing, rate, onDone, tripTitle,
 }: {
+  tripTitle: string; // for naming downloaded files
   rate: number; // playback speed multiplier
   step: Step;
   total: number; // number of stations (including Start and Finish)
@@ -132,6 +134,15 @@ export default function StationScene({
       </div>
 
       {cinema && slide && <CinemaPlayer slide={slide} playing={playing} onEnded={advance} />}
+
+      {/* Paused on one of our own photos or videos: save it to this phone or computer. */}
+      {!playing && slide && (slide.kind === "image" || slide.kind === "video") && slide.url && (
+        <DownloadButton
+          key={slide.id}
+          item={slide}
+          name={[tripTitle, station.name, todo?.text, slides.filter((x) => x.kind !== "note").indexOf(slide) + 1].filter(Boolean).join(" - ")}
+        />
+      )}
     </>
   );
 }
