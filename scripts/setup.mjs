@@ -79,6 +79,7 @@ const migrations = [
   ["0011_todo_icons.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='station_todos' and column_name='icon_path')"],
   ["0012_more_trips.sql", "select exists (select 1 from public.trips where slug = 'merlion-raffles-place')"],
   ["0013_vivo_city.sql", "select exists (select 1 from public.trips where slug = 'vivo-city')"],
+  ["0014_shared_travellers.sql", "select false"], // safe to re-run: only fills trips that have no travellers
 ];
 for (const [file, check] of migrations) {
   const [row] = await query(check);

@@ -6,6 +6,7 @@ import { ICON_BUCKET } from "@/lib/media";
 import { getSupabase } from "@/lib/supabase";
 import { tripsChanged, useTrips, type Trip } from "@/lib/useTrip";
 import EditTripModal from "./EditTripModal";
+import { copyTravellersFromPhuQuoc } from "@/lib/travellers";
 
 /** The trips planned besides Phú Quốc (same as migrations 0012 and 0013); a super admin can add any that are missing. */
 const PLANNED = [
@@ -24,6 +25,8 @@ async function addPlanned(missing: typeof PLANNED) {
   const { data: roles } = pq ? await sb.from("user_roles").select("user_id, role").eq("trip_id", pq.id) : { data: [] };
   const rows = (added ?? []).flatMap((t) => (roles ?? []).map((r) => ({ user_id: r.user_id, trip_id: t.id, role: r.role })));
   if (rows.length) await sb.from("user_roles").upsert(rows, { onConflict: "user_id,trip_id", ignoreDuplicates: true });
+  // The same family on every trip.
+  for (const t of added ?? []) await copyTravellersFromPhuQuoc(sb, t.id);
 }
 
 /** A cover picture per trip: Phú Quốc's place photo, else the trip's first card picture. */

@@ -4,6 +4,7 @@ import Modal from "../Modal";
 import ImageCropper from "./ImageCropper";
 import { getSupabase } from "@/lib/supabase";
 import { AVATAR_BUCKET, type Traveller } from "@/lib/useTravellers";
+import { removePhotoIfUnused } from "@/lib/travellers";
 
 type Props = {
   tripId: string;
@@ -38,7 +39,6 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
         const path = `${tripId}/${crypto.randomUUID()}.jpg`; // new name each time -> no stale cache
         const { error } = await sb.storage.from(AVATAR_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
         if (error) throw error;
-        if (photo_path) await sb.storage.from(AVATAR_BUCKET).remove([photo_path]);
         photo_path = path;
       }
       const fields = { name: name.trim(), photo_path };
@@ -46,6 +46,8 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
         ? await sb.from("travellers").update(fields).eq("id", traveller.id)
         : await sb.from("travellers").insert({ trip_id: tripId, position: nextPosition, ...fields });
       if (error) throw error;
+      // The old photo goes only if no other trip's traveller still shows it (trips share their travellers' photos).
+      if (blob && traveller?.photo_path) await removePhotoIfUnused(sb, traveller.photo_path);
       onSaved();
       onClose();
     } catch (err) {
@@ -57,8 +59,8 @@ export default function TravellerModal({ tripId, traveller, nextPosition, onClos
   async function remove() {
     if (!traveller || !confirm(`Remove ${traveller.name}?`)) return;
     const sb = getSupabase()!;
-    if (traveller.photo_path) await sb.storage.from(AVATAR_BUCKET).remove([traveller.photo_path]);
     await sb.from("travellers").delete().eq("id", traveller.id);
+    await removePhotoIfUnused(sb, traveller.photo_path);
     onSaved();
     onClose();
   }

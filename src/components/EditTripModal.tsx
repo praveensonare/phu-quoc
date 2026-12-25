@@ -3,6 +3,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import { getSupabase } from "@/lib/supabase";
 import { tripsChanged, type Trip } from "@/lib/useTrip";
+import { copyTravellersFromPhuQuoc } from "@/lib/travellers";
 
 const slugify = (s: string) =>
   s
@@ -32,6 +33,7 @@ export default function EditTripModal({ trip, onClose, onSaved }: { trip?: Trip;
     const { data, error } = trip
       ? await sb.from("trips").update(fields).eq("id", trip.id).select().single()
       : await sb.from("trips").insert({ ...fields, slug: `${slugify(title)}-${crypto.randomUUID().slice(0, 4)}` }).select().single();
+    if (!error && !trip && data) await copyTravellersFromPhuQuoc(sb, data.id).catch(() => 0); // same family on the new trip
     setBusy(false);
     if (error) return setMsg(error.message);
     tripsChanged(); // cards and menus re-sort by the new dates
