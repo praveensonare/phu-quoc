@@ -34,10 +34,17 @@ export default function StationScene({
   }, [onDone]);
 
   const slide = slides[i];
-  // Fetch the next photo while this one shows, so it appears instantly.
+  // Fetch the next photo, or the start of the next video, while this one shows, so it appears instantly.
   const upNext = slides[i + 1];
   useEffect(() => {
-    if (upNext?.kind === "image" && upNext.url) new Image().src = upNext.url;
+    if (!upNext?.url) return;
+    if (upNext.kind === "image") return void (new Image().src = upNext.url);
+    if (upNext.kind !== "video") return;
+    const v = document.createElement("video");
+    v.preload = "auto";
+    v.muted = true;
+    v.src = upNext.url; // the browser keeps what it fetched; the player reuses it
+    v.load();
   }, [upNext]);
   const advance = () => (i < slides.length - 1 ? setI(i + 1) : doneRef.current());
 

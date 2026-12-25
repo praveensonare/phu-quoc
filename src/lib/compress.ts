@@ -3,10 +3,11 @@
  * load quickly during the journey. Anything that cannot be compressed is uploaded as it is.
  */
 
-export type Compressed = { blob: Blob; ext: string; type: string };
+export type Compressed = { blob: Blob; ext: string; type: string; shrunk?: boolean };
 
 const PHOTO_MAX = 2048; // longest side, px: sharp on a full-screen laptop, a fraction of a phone photo's size
-const VIDEO_MAX = 1280; // longest side, px (720p)
+const VIDEO_BOX = { long: 1920, short: 1080 }; // videos fit 1920×1080 (portrait: 1080×1920), never enlarged
+const VIDEO_FPS = 30; // phones often film at 60 fps; 30 looks the same in the journey at half the size
 
 const keep = (file: File): Compressed => ({
   blob: file,
@@ -48,12 +49,14 @@ export async function compressImage(file: File): Promise<Compressed> {
 }
 
 /**
- * MP4 / MOV → 720p H.264 MP4 (sound kept) with the index at the front ("fast start"), so it starts playing
- * before it has fully downloaded. Uses the browser's own encoders (WebCodecs); where they are missing,
- * or any track (e.g. the sound) couldn't be kept, the original is uploaded instead.
+ * MP4 / MOV → H.264 MP4 that fits 1920×1080 (portrait 1080×1920), at most 30 fps, sound kept, with its index
+ * at the front ("fast start") so it starts playing before it has fully downloaded. Uses the browser's own
+ * encoders (WebCodecs); where they are missing, or any track (e.g. the sound) couldn't be kept, the original
+ * is returned (with `shrunk` unset).
  */
-export async function compressVideo(file: File, onProgress?: (p: number) => void): Promise<Compressed> {
-  if (typeof window === "undefined" || !("VideoEncoder" in window)) return keep(file);
+export async function compressVideo(file: File | Blob, onProgress?: (p: number) => void): Promise<Compressed> {
+  const original = file instanceof File ? keep(file) : { blob: file, ext: "mp4", type: file.type || "video/mp4" };
+  if (typeof window === "undefined" || !("VideoEncoder" in window)) return original;
   try {
     const mb = await import("mediabunny"); // loaded only when a video is uploaded
     const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
@@ -63,21 +66,45 @@ export async function compressVideo(file: File, onProgress?: (p: number) => void
       output,
       tracks: "primary",
       showWarnings: false,
-      video: (t) => {
-        const landscape = t.displayWidth >= t.displayHeight;
-        const size = Math.min(VIDEO_MAX, landscape ? t.displayWidth : t.displayHeight);
-        const even = size - (size % 2);
-        return { codec: "avc", quality: mb.QUALITY_MEDIUM, forceTranscode: true, ...(landscape ? { width: even } : { height: even }) };
+      video: async (t) => {
+        const w = t.displayWidth;
+        const h = t.displayHeight;
+        const landscape = w >= h;
+        // Scale to fit the box (keeping the shape), never up; even sizes for the encoder.
+        const scale = Math.min(1, (landscape ? VIDEO_BOX.long : VIDEO_BOX.short) / w, (landscape ? VIDEO_BOX.short : VIDEO_BOX.long) / h);
+        const width = Math.max(2, Math.round((w * scale) / 2) * 2);
+        const fps = await t.computePacketStats(120).then((st) => st.averagePacketRate).catch(() => 0);
+        return { codec: "avc", quality: mb.QUALITY_MEDIUM, forceTranscode: true, width, ...(fps > VIDEO_FPS + 1 ? { frameRate: VIDEO_FPS } : {}) };
       },
       audio: {}, // phone sound (AAC) is copied as is; anything else is re-encoded to what MP4 can hold
     });
-    if (!conversion.isValid || conversion.discardedTracks.length) return keep(file);
+    if (!conversion.isValid || conversion.discardedTracks.length) return original;
     if (onProgress) conversion.onProgress = (p) => onProgress(Math.min(1, p));
     await conversion.execute();
     const buf = output.target.buffer;
-    if (!buf || buf.byteLength >= file.size * 0.9) return keep(file); // not worth it
-    return { blob: new Blob([buf], { type: "video/mp4" }), ext: "mp4", type: "video/mp4" };
+    if (!buf || buf.byteLength >= file.size * 0.9) return original; // not worth it
+    return { blob: new Blob([buf], { type: "video/mp4" }), ext: "mp4", type: "video/mp4", shrunk: true };
   } catch {
-    return keep(file);
+    return original;
   }
+}
+
+/**
+ * Motion photos (Samsung, Google Pixel and others) are JPEGs with a short MP4 clip appended after the picture.
+ * Returns that clip, or null for an ordinary photo.
+ */
+export async function motionPhotoClip(file: File): Promise<Blob | null> {
+  if (!/^image\/jpe?g$/.test(file.type) && !/\.jpe?g$/i.test(file.name)) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // An MP4 starts with a box "<size>ftyp"; look for it after the start of the file.
+  for (let i = 1024; i < bytes.length - 12; i++) {
+    if (bytes[i] === 0x66 && bytes[i + 1] === 0x74 && bytes[i + 2] === 0x79 && bytes[i + 3] === 0x70) {
+      const start = i - 4;
+      const size = (bytes[start] << 24) | (bytes[start + 1] << 16) | (bytes[start + 2] << 8) | bytes[start + 3];
+      const brand = String.fromCharCode(...bytes.subarray(i + 4, i + 8));
+      if (size >= 16 && size <= 64 && /^(isom|mp4[12]|mp42|avc1|iso\d|qt  |MSNV|M4V )/.test(brand) && bytes.length - start > 50_000)
+        return new Blob([bytes.subarray(start)], { type: "video/mp4" });
+    }
+  }
+  return null;
 }
