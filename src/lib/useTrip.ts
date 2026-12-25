@@ -12,6 +12,8 @@ export type Trip = {
   location: string | null;
   start_date: string;
   end_date: string;
+  icon_path?: string | null; // trip picture in the station-icons bucket (after migration 0015)
+  icon_credit?: { author: string; license: string; source: string } | null;
 };
 
 export const TRIP_SLUG = DEFAULT_TRIP_SLUG;
@@ -33,8 +35,11 @@ export function useTrip() {
     const sb = getSupabase();
     if (!sb) return setGot({ for: slug, trip: null, isAdmin: false });
     const { data } = await sb.from("trips").select("*").eq("slug", slug).maybeSingle();
-    // An unknown or deleted trip falls back to the first one.
-    const t: Trip | null = data ?? (slug !== DEFAULT_TRIP_SLUG ? (await sb.from("trips").select("*").eq("slug", DEFAULT_TRIP_SLUG).maybeSingle()).data : null);
+    // An unknown or deleted trip falls back to Phú Quốc, else the earliest trip there is.
+    const t: Trip | null =
+      data ??
+      (await sb.from("trips").select("*").eq("slug", DEFAULT_TRIP_SLUG).maybeSingle()).data ??
+      (await sb.from("trips").select("*").order("start_date").limit(1).maybeSingle()).data;
     let admin = false;
     if (t && user) admin = Boolean((await sb.rpc("is_trip_admin", { p_trip: t.id })).data);
     if (run !== latest.current) return;

@@ -27,6 +27,7 @@ export function TripBackground() {
   const { trip } = useTrip();
   const [pics, setPics] = useState<string[] | null>(null);
   const own = trip && trip.slug !== DEFAULT_TRIP_SLUG ? trip.id : null;
+  const tripIcon = trip?.icon_path ?? null; // the trip's own picture leads the blend
 
   useEffect(() => {
     const sb = getSupabase();
@@ -36,13 +37,13 @@ export function TripBackground() {
       sb.from("stations").select("icon_path").eq("trip_id", own).not("icon_path", "is", null).order("position"),
       sb.from("station_todos").select("icon_path").eq("trip_id", own).not("icon_path", "is", null).order("position"),
     ]).then(([a, b]) => {
-      const paths = [...(a.data ?? []), ...(b.data ?? [])].flatMap((r) => (r.icon_path ? [r.icon_path as string] : [])).slice(0, 6);
+      const paths = [{ icon_path: tripIcon }, ...(a.data ?? []), ...(b.data ?? [])].flatMap((r) => (r.icon_path ? [r.icon_path as string] : [])).slice(0, 6);
       if (live) setPics(paths.map((p) => sb.storage.from(ICON_BUCKET).getPublicUrl(p).data.publicUrl));
     });
     return () => {
       live = false;
     };
-  }, [own]);
+  }, [own, tripIcon]);
 
   const panels = own
     ? (pics?.length ? pics : [null, null, null]).map((url, i) => ({ key: `${i}`, bg: url ? `url(${url}), ${GRADIENTS[i % GRADIENTS.length]}` : GRADIENTS[i % GRADIENTS.length] }))

@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import { tripsChanged, useTrips, type Trip } from "@/lib/useTrip";
 import EditTripModal from "./EditTripModal";
 import { copyTravellersFromPhuQuoc } from "@/lib/travellers";
+import { tripIconUrl } from "@/lib/tripAdmin";
 
 /** The trips planned besides Phú Quốc (same as migrations 0012 and 0013); a super admin can add any that are missing. */
 const PLANNED = [
@@ -76,7 +77,9 @@ export default function TripCards() {
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
         {trips.map((t, i) => {
           const on = t.slug === slug;
-          const cover = t.slug === DEFAULT_TRIP_SLUG ? "/images/places/sunset-town.jpg" : covers[t.id];
+          const sb = getSupabase();
+          const own = sb ? tripIconUrl(sb, t) : null; // the trip's own picture wins
+          const cover = own ?? (t.slug === DEFAULT_TRIP_SLUG ? "/images/places/sunset-town.jpg" : covers[t.id]);
           return (
             <div key={t.id} className={`${card} ${on ? "bg-white text-slate-900 ring-white" : "bg-black/40 text-white ring-white/20 backdrop-blur hover:ring-white/60"}`}>
               <button onClick={() => setCurrentTrip(t.slug)} aria-pressed={on} className="flex flex-1 flex-col text-left">

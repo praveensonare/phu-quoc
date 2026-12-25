@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { trip as fallback } from "@/data/trip";
 import { useTrip } from "@/lib/useTrip";
-import { DEFAULT_TRIP_SLUG } from "@/lib/currentTrip";
+import { DEFAULT_TRIP_SLUG, setCurrentTrip } from "@/lib/currentTrip";
 import { formatRange } from "@/lib/formatDates";
 import EditTripModal from "./EditTripModal";
 
@@ -27,7 +27,14 @@ export default function TripHeading() {
           ✎ Edit trip
         </button>
       )}
-      {editing && current && <EditTripModal trip={current} onClose={() => setEditing(false)} onSaved={() => reload()} />}
+      {editing && current && (
+        <EditTripModal
+          trip={current}
+          onClose={() => setEditing(false)}
+          onSaved={() => reload()}
+          onDeleted={() => setCurrentTrip(DEFAULT_TRIP_SLUG)} // or the earliest trip left, if Phú Quốc itself went
+        />
+      )}
     </div>
   );
 }
