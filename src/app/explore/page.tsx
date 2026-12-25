@@ -12,7 +12,7 @@ export default function ExplorePage() {
         <HomeLink />
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="hidden truncate font-semibold sm:block">Our journey</h1>
-          <TripSwitcher variant="menu" />
+          <TripSwitcher />
         </div>
         <AuthButton />
       </header>

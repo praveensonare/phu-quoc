@@ -1,6 +1,6 @@
 import Link from "next/link";
 import AuthButton from "./AuthButton";
-import TripSwitcher from "./TripSwitcher";
+import TripCards from "./TripCards";
 import { ExploreButton, TripBackground } from "./TripHomeParts";
 import Travellers from "./travellers/Travellers";
 import TripHeading from "./TripHeading";
@@ -14,7 +14,7 @@ export default function Hero() {
         <AuthButton />
       </nav>
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-8 px-4 pb-10 text-center sm:gap-10 sm:px-6 sm:pb-16">
-        <TripSwitcher />
+        <TripCards />
         <TripHeading />
         <Travellers />
         <ExploreButton />

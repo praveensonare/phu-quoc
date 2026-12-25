@@ -20,7 +20,7 @@ export default function BuilderPage() {
         <HomeLink />
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="hidden truncate font-semibold sm:block">Trip builder</h1>
-          <TripSwitcher variant="menu" />
+          <TripSwitcher />
         </div>
         <AuthButton />
       </header>
