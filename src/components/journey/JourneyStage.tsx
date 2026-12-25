@@ -29,7 +29,8 @@ export default function JourneyStage({
   dates: string;
   location: string;
 }) {
-  const weather = useWeather();
+  const here = stations.find((s) => s.lat != null && s.lng != null);
+  const weather = useWeather(here ? { lat: here.lat!, lng: here.lng! } : null);
   const [stops, setStops] = useState(false);
   if (j.scene === "map") return null;
   const inTravel = j.scene === "travel";
@@ -58,7 +59,7 @@ export default function JourneyStage({
           <span className="rise rounded-full bg-black/55 px-5 py-3 text-base font-semibold text-white shadow-xl backdrop-blur">⏸ Paused · tap the picture to resume</span>
         </div>
       )}
-      {j.scene === "thanks" && <ThanksScene soFar={j.upcoming} travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
+      {j.scene === "thanks" && <ThanksScene title={title} soFar={j.upcoming} travellers={travellers} onReplay={() => j.begin(0)} onMap={j.showMap} onClose={full ? onToggleFull : undefined} />}
 
       <div className={`absolute right-2 top-2 z-30 gap-2 sm:right-3 sm:top-3 sm:flex ${chrome ? "flex" : "hidden"}`}>
         {full && (

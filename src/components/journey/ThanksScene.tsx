@@ -5,8 +5,9 @@ const LANTERNS = ["🏮", "✨", "🌺", "🏮", "⭐", "🌴", "✨", "🏮"];
 
 /** Closing scene. */
 export default function ThanksScene({
-  travellers, soFar = false, onReplay, onMap, onClose,
+  title, travellers, soFar = false, onReplay, onMap, onClose,
 }: {
+  title: string;
   soFar?: boolean; // the trip is still going: this is the journey up to now
   travellers: Traveller[];
   onReplay: () => void;
@@ -21,7 +22,7 @@ export default function ThanksScene({
       <div className="pointer-events-auto relative z-10 flex w-full max-w-2xl flex-col items-center rounded-3xl bg-black/60 px-4 py-4 shadow-2xl backdrop-blur-md sm:px-8 sm:py-6">
       <h2 className="rise text-4xl font-bold sm:text-6xl">{soFar ? "That's us so far" : "Thank you"}</h2>
       <p className="rise mt-2 max-w-md text-sm sm:text-lg" style={{ animationDelay: ".3s" }}>
-        {soFar ? "The rest of our Phú Quốc journey is still ahead — check back soon ✨" : "for joining our Phú Quốc journey ✨"}
+        {soFar ? `The rest of our ${title} journey is still ahead — check back soon ✨` : `for joining our ${title} journey ✨`}
       </p>
       {travellers.length > 0 && (
         <ul className="rise mt-4 flex max-w-lg flex-wrap justify-center gap-3" style={{ animationDelay: ".6s" }}>

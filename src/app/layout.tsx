@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Phu Quoc Family Trip",
-  description: "Live itinerary and activities for our family trip to Phu Quoc, Vietnam",
+  title: "Family Trips",
+  description: "Live itineraries, photos and journeys from our family trips",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

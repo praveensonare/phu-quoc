@@ -1,6 +1,7 @@
 "use client";
 import HomeLink from "@/components/HomeLink";
 import AuthButton from "@/components/AuthButton";
+import TripSwitcher from "@/components/TripSwitcher";
 import TripBuilder from "@/components/builder/TripBuilder";
 import { useTrip } from "@/lib/useTrip";
 
@@ -17,7 +18,10 @@ export default function BuilderPage() {
     <main className="min-h-screen bg-slate-50">
       <header className="flex items-center justify-between gap-2 bg-teal-700 px-4 py-3 text-white sm:px-6">
         <HomeLink />
-        <h1 className="truncate font-semibold">Trip builder</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="hidden truncate font-semibold sm:block">Trip builder</h1>
+          <TripSwitcher variant="menu" />
+        </div>
         <AuthButton />
       </header>
       <div className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-8">{body}</div>

@@ -1,4 +1,5 @@
 "use client";
+import { searchAreaName } from "@/lib/geocode";
 import { useEffect, useRef, useState } from "react";
 import { searchImages, type ImageHit } from "@/lib/imageSearch";
 
@@ -18,7 +19,7 @@ export default function IconPicker({
   const [state, setState] = useState<"idle" | "busy" | "empty" | "error">("idle");
   const [text, setText] = useState(""); // what to search for; follows the station name until the admin edits it
   const [edited, setEdited] = useState(false);
-  const [near, setNear] = useState(true); // add "Phu Quoc" to the search
+  const [near, setNear] = useState(true); // add the trip's area (e.g. "Phu Quoc") to the search
   const [used, setUsed] = useState<{ query: string; next: number | null } | null>(null);
   const abort = useRef<AbortController | null>(null);
 
@@ -88,7 +89,7 @@ export default function IconPicker({
       </div>
       <div className="mb-2 flex items-center justify-between gap-2 text-sm">
         <label className="flex items-center gap-1.5 text-xs text-slate-600">
-          <input type="checkbox" checked={near} onChange={(e) => setNear(e.target.checked)} /> Near Phú Quốc
+          <input type="checkbox" checked={near} onChange={(e) => setNear(e.target.checked)} /> Near {searchAreaName().split(",")[0]}
         </label>
         <label className="cursor-pointer rounded-lg bg-slate-100 px-3 py-2 text-center hover:bg-slate-200">
           ⬆ Upload own

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { trip as fallback } from "@/data/trip";
 import { formatRange } from "@/lib/formatDates";
 import { useTrip } from "@/lib/useTrip";
+import { DEFAULT_TRIP_SLUG, useCurrentTripSlug } from "@/lib/currentTrip";
 import { useStations } from "@/lib/useStations";
 import { useTravellers } from "@/lib/useTravellers";
 import { useWakeLock } from "@/lib/useWakeLock";
@@ -22,8 +23,15 @@ const StationMap = dynamic(() => import("./StationMap"), {
   loading: () => <div className="flex h-full items-center justify-center text-slate-500">Loading map…</div>,
 });
 
+/** A fresh view per trip, so switching trips starts its journey from the beginning. */
 export default function ExploreView() {
+  const slug = useCurrentTripSlug();
+  return <TripExplore key={slug} slug={slug} />;
+}
+
+function TripExplore({ slug }: { slug: string }) {
   const { trip, isAdmin } = useTrip();
+  const fb = slug === DEFAULT_TRIP_SLUG ? fallback : { title: "", dates: "", location: "" };
   const { stations, loading, reload } = useStations(trip?.id);
   const { travellers } = useTravellers(trip?.id);
   const journey = useJourney(stations);
@@ -117,9 +125,9 @@ export default function ExploreView() {
           j={j}
           stations={stations}
           travellers={travellers}
-          title={trip?.title ?? fallback.title}
-          dates={trip ? formatRange(trip.start_date, trip.end_date) : fallback.dates}
-          location={trip?.location ?? fallback.location}
+          title={trip?.title ?? fb.title}
+          dates={trip ? formatRange(trip.start_date, trip.end_date) : fb.dates}
+          location={trip?.location ?? fb.location}
           full={full}
           onToggleFull={() => setFull((f) => !f)}
         />

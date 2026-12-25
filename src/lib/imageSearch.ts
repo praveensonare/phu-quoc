@@ -1,3 +1,4 @@
+import { searchAreaName } from "./geocode";
 export type ImageHit = {
   thumb: string; // ~900px wide, CORS-enabled
   title: string;
@@ -43,7 +44,7 @@ async function commons(q: string, offset: number, signal?: AbortSignal): Promise
 export type ImageSearch = { hits: ImageHit[]; next: number | null; query: string };
 
 /**
- * Finds freely-licensed photos (Wikimedia Commons). With `nearPhuQuoc`, "Phu Quoc" is added to the search first
+ * Finds freely-licensed photos (Wikimedia Commons). With `nearPhuQuoc`, the trip's area (e.g. "Phu Quoc") is added to the search first
  * (falling back to the plain words when that finds too little). Pass `offset` (and the returned `query`) for more.
  */
 export async function searchImages(
@@ -55,9 +56,10 @@ export async function searchImages(
     return { ...p, query };
   }
   const w = words.trim();
-  if (nearPhuQuoc && !/qu[oố]c/i.test(w)) {
-    const first = await commons(`${w} Phu Quoc`, 0, signal);
-    if (first.hits.length >= 4) return { ...first, query: `${w} Phu Quoc` };
+  const place = searchAreaName().split(",")[0].trim(); // "Phu Quoc", "Singapore", …
+  if (nearPhuQuoc && place && !w.toLowerCase().includes(place.toLowerCase()) && !/qu[oố]c/i.test(w)) {
+    const first = await commons(`${w} ${place}`, 0, signal);
+    if (first.hits.length >= 4) return { ...first, query: `${w} ${place}` };
   }
   const plain = await commons(w, 0, signal);
   return { ...plain, query: w };

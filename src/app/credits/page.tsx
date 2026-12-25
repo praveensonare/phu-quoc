@@ -2,7 +2,7 @@ import HomeLink from "@/components/HomeLink";
 import credits from "@/data/credits.json";
 import { places } from "@/data/trip";
 
-export const metadata = { title: "Photo credits – Phu Quoc Trip" };
+export const metadata = { title: "Photo credits – Family trips" };
 
 export default function CreditsPage() {
   return (
