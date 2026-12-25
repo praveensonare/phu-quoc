@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import { DEFAULT_TRIP_SLUG, setCurrentTrip, useCurrentTripSlug } from "@/lib/currentTrip";
 import { ICON_BUCKET } from "@/lib/media";
 import { getSupabase } from "@/lib/supabase";
-import { useTrips, type Trip } from "@/lib/useTrip";
+import { tripsChanged, useTrips, type Trip } from "@/lib/useTrip";
 import EditTripModal from "./EditTripModal";
 
-/** The trips planned besides Phú Quốc (same as migration 0012); a super admin can add any that are missing. */
+/** The trips planned besides Phú Quốc (same as migrations 0012 and 0013); a super admin can add any that are missing. */
 const PLANNED = [
   { slug: "christmas-eve-2026", title: "Christmas Eve", location: "Singapore", start_date: "2026-12-24", end_date: "2026-12-24" },
   { slug: "buddha-relic-temple", title: "Buddha Relic Temple", location: "Singapore", start_date: "2026-12-25", end_date: "2026-12-25" },
   { slug: "merlion-raffles-place", title: "Merlion and Raffles Place", location: "Singapore", start_date: "2026-12-25", end_date: "2026-12-25" },
+  { slug: "vivo-city", title: "Vivo City", location: "Singapore", start_date: "2026-12-25", end_date: "2026-12-25" },
 ];
 
 async function addPlanned(missing: typeof PLANNED) {
@@ -57,7 +58,7 @@ const GRADIENTS = ["linear-gradient(160deg,#fb923c,#e11d48)", "linear-gradient(1
 /** A card for every trip on the home page: tap to show it here, ▶ to play its journey. */
 export default function TripCards() {
   const slug = useCurrentTripSlug();
-  const { trips, canCreate, reload } = useTrips();
+  const { trips, canCreate } = useTrips();
   const covers = useCovers(trips);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -101,7 +102,7 @@ export default function TripCards() {
               setMsg("");
               try {
                 await addPlanned(missing);
-                await reload();
+                tripsChanged();
               } catch (e) {
                 setMsg(e instanceof Error ? e.message : "Could not add the trips");
               }
@@ -124,10 +125,7 @@ export default function TripCards() {
       {creating && (
         <EditTripModal
           onClose={() => setCreating(false)}
-          onSaved={(t) => {
-            reload();
-            setCurrentTrip(t.slug);
-          }}
+          onSaved={(t) => setCurrentTrip(t.slug)}
         />
       )}
     </section>

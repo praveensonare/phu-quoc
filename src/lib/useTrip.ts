@@ -16,6 +16,9 @@ export type Trip = {
 
 export const TRIP_SLUG = DEFAULT_TRIP_SLUG;
 
+/** Tell every trip list on the page that a trip was added or edited (e.g. its dates changed). */
+export const tripsChanged = () => window.dispatchEvent(new Event("trips-changed"));
+
 /** The trip currently open (see currentTrip), plus whether the current user can edit it. */
 export function useTrip() {
   const user = useUser();
@@ -42,6 +45,8 @@ export function useTrip() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
+    window.addEventListener("trips-changed", load);
+    return () => window.removeEventListener("trips-changed", load);
   }, [load]);
 
   const mine = got?.for === slug ? got : null;
@@ -57,14 +62,18 @@ export function useTrips() {
   const load = useCallback(async () => {
     const sb = getSupabase();
     if (!sb) return;
-    const { data } = await sb.from("trips").select("*").order("start_date").order("created_at");
-    setTrips(data ?? []);
+    // Earliest start first; same start → the shorter trip first.
+    const { data } = await sb.from("trips").select("*").order("start_date").order("end_date").order("created_at");
+    const byDate = (a: Trip, b: Trip) => a.start_date.localeCompare(b.start_date) || a.end_date.localeCompare(b.end_date);
+    setTrips([...((data ?? []) as Trip[])].sort(byDate)); // stable: same dates keep the order they were added
     setCanCreate(user ? Boolean((await sb.rpc("is_super_admin")).data) : false);
   }, [user]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
+    window.addEventListener("trips-changed", load);
+    return () => window.removeEventListener("trips-changed", load);
   }, [load]);
 
   return { trips, canCreate, reload: load };

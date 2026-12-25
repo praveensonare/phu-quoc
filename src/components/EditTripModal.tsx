@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Modal from "./Modal";
 import { getSupabase } from "@/lib/supabase";
-import type { Trip } from "@/lib/useTrip";
+import { tripsChanged, type Trip } from "@/lib/useTrip";
 
 const slugify = (s: string) =>
   s
@@ -34,6 +34,7 @@ export default function EditTripModal({ trip, onClose, onSaved }: { trip?: Trip;
       : await sb.from("trips").insert({ ...fields, slug: `${slugify(title)}-${crypto.randomUUID().slice(0, 4)}` }).select().single();
     setBusy(false);
     if (error) return setMsg(error.message);
+    tripsChanged(); // cards and menus re-sort by the new dates
     onSaved(data as Trip);
     onClose();
   }
