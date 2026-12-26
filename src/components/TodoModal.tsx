@@ -6,6 +6,10 @@ import Modal from "./Modal";
 import { getSupabase } from "@/lib/supabase";
 import { deleteMedia } from "@/lib/media";
 import type { Media, Station, Todo } from "@/lib/types";
+import { useState } from "react";
+import LocationPicker from "./builder/LocationPicker";
+import { geocode } from "@/lib/geocode";
+import type { Coords } from "@/lib/geo";
 
 /** Everyone sees the entries; admins can delete them (new memories are added with the Upload button on the card). */
 export default function TodoModal({
@@ -21,6 +25,22 @@ export default function TodoModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const [loc, setLoc] = useState<Coords | null>(todo.lat != null && todo.lng != null ? { lat: todo.lat, lng: todo.lng } : null);
+  const [saveMsg, setSaveMsg] = useState("");
+  /** Saves the activity's map location straight away. */
+  async function saveLoc(c: Coords | null) {
+    const before = loc;
+    setLoc(c);
+    setSaveMsg("Saving…");
+    const { error } = await getSupabase()!.from("station_todos").update({ lat: c?.lat ?? null, lng: c?.lng ?? null }).eq("id", todo.id);
+    if (error) {
+      setLoc(before);
+      return setSaveMsg(`Couldn't save the location: ${error.message}`);
+    }
+    setSaveMsg("✓ Location saved");
+    onChanged();
+  }
+
   async function remove(m: Media) {
     if (!confirm("Delete this entry?")) return;
     await deleteMedia(getSupabase()!, [m]);
@@ -47,6 +67,35 @@ export default function TodoModal({
           {todo.transport && <span className="mr-1">{transportOf(todo.transport).emoji}</span>}
           {todo.logistics ?? transportOf(todo.transport).label}
         </p>
+      )}
+
+      {isAdmin ? (
+        <div className="mb-4">
+          <p className="mb-1 text-xs font-medium text-slate-500">Location of this activity (used for the map in the journey)</p>
+          <LocationPicker
+            compact
+            value={loc}
+            onChange={(c) => saveLoc(c)}
+            onFind={async () => {
+              const c = await geocode(`${todo.text} ${station.name}`);
+              if (c) await saveLoc(c);
+              return !!c;
+            }}
+            findLabel="Find on map"
+            near={station.lat != null && station.lng != null ? { lat: station.lat, lng: station.lng } : null}
+            emptyText="No location (the journey will skip the map for this hop)"
+          />
+          {saveMsg && <p className={`mt-1 text-xs ${saveMsg.startsWith("✓") ? "text-teal-700" : saveMsg.startsWith("Saving") ? "text-slate-500" : "text-red-600"}`}>{saveMsg}</p>}
+        </div>
+      ) : (
+        loc && (
+          <p className="mb-4 text-sm text-slate-500">
+            📍{" "}
+            <a href={`https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lng}#map=17/${loc.lat}/${loc.lng}`} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+              {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}
+            </a>
+          </p>
+        )
       )}
 
       {todo.media.length === 0 && <p className="mb-4 text-sm text-slate-500">Nothing added yet.</p>}
