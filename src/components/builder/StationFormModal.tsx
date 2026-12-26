@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { TRANSPORTS, type Transport } from "@/lib/transport";
 
-type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string; lat: number | null; lng: number | null;
+type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string; lat: number | null; lng: number | null; actual: When;
   iconPath: string | null; iconPreview: string | null; iconBlob: Blob | null; iconCredit: Station["icon_credit"]; iconRemoved: boolean };
 import TransportPicker from "./TransportPicker";
 import PlaceSuggestions from "./PlaceSuggestions";
@@ -10,6 +10,7 @@ import Modal from "../Modal";
 import ImageCropper from "../travellers/ImageCropper";
 import IconPicker from "./IconPicker";
 import LocationPicker, { type LocSource } from "./LocationPicker";
+import ActualTimeField, { type When } from "./ActualTimeField";
 import { getSupabase } from "@/lib/supabase";
 import type { Coords } from "@/lib/geo";
 import { geocode } from "@/lib/geocode";
@@ -34,6 +35,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [source, setSource] = useState<LocSource | null>(station?.lat != null ? "saved" : null);
   const [transport, setTransport] = useState<Transport>(station?.transport ?? "car");
   const [eta, setEta] = useState({ date: station?.eta_date ?? "", time: station?.eta_time?.slice(0, 5) ?? "" });
+  const [actual, setActual] = useState<When>({ date: station?.actual_date ?? "", time: station?.actual_time?.slice(0, 5) ?? "" });
   // icon: current preview, newly cropped blob, credit, crop-in-progress
   const [iconPreview, setIconPreview] = useState<string | null>(station?.iconUrl ?? null);
   const [iconBlob, setIconBlob] = useState<Blob | null>(null);
@@ -47,6 +49,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     (station?.todos ?? []).map((t) => ({
       id: t.id, text: t.text, date: t.due_date ?? "", time: t.due_time?.slice(0, 5) ?? "", endTime: t.due_end_time?.slice(0, 5) ?? "",
       transport: t.transport ?? "", logistics: t.logistics ?? "", lat: t.lat, lng: t.lng,
+      actual: { date: t.actual_date ?? "", time: t.actual_time?.slice(0, 5) ?? "" },
       iconPath: t.icon_path, iconPreview: t.iconUrl, iconBlob: null, iconCredit: t.icon_credit, iconRemoved: false,
     })),
   );
@@ -127,7 +130,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
       setBusy("Saving…");
       const fields = {
         name: name.trim(), description: description.trim() || null, lat: loc?.lat ?? null, lng: loc?.lng ?? null,
-        icon_path, icon_credit, transport, eta_date: eta.date || null, eta_time: eta.date && eta.time ? eta.time : null,
+        icon_path, icon_credit, transport, eta_date: eta.date || null, eta_time: eta.date && eta.time ? eta.time : null, actual_date: actual.date || null, actual_time: actual.date && actual.time ? actual.time : null,
       };
       let id = station?.id;
       if (station) {
@@ -205,6 +208,8 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     logistics: t.logistics.trim() || null,
     lat: t.lat,
     lng: t.lng,
+    actual_date: t.actual.date || null,
+    actual_time: t.actual.date && t.actual.time ? t.actual.time : null,
   });
   const pickSchedule = (o: Todo) => ({
     due_date: o.due_date,
@@ -214,6 +219,8 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     logistics: o.logistics,
     lat: o.lat,
     lng: o.lng,
+    actual_date: o.actual_date,
+    actual_time: o.actual_time?.slice(0, 5) ?? null,
     icon_path: o.icon_path,
     icon_credit: o.icon_credit,
   });
@@ -329,6 +336,10 @@ export default function StationFormModal({ tripId, station, position, onClose, o
                   near={coords}
                   emptyText="No location (the journey will skip the map for this hop)"
                 />
+                <div>
+                  <p className="mb-1 text-[11px] font-medium text-slate-500">Actual time (when it really happened)</p>
+                  <ActualTimeField compact value={t.actual} onChange={(v) => setTodos((prev) => prev.map((x, j) => (j === i ? { ...x, actual: v } : x)))} />
+                </div>
                 <div className="rounded-lg bg-white p-2 ring-1 ring-slate-200">
                   <div className="flex items-center gap-3">
                     {t.iconPreview ? (
@@ -367,7 +378,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "", endTime: "", transport: "", logistics: "", lat: null, lng: null, iconPath: null, iconPreview: null, iconBlob: null, iconCredit: null, iconRemoved: false }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
+        <button type="button" onClick={() => setTodos([...todos, { text: "", date: "", time: "", endTime: "", transport: "", logistics: "", lat: null, lng: null, actual: { date: "", time: "" }, iconPath: null, iconPreview: null, iconBlob: null, iconCredit: null, iconRemoved: false }])} className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
           + Add activity
         </button>
 
@@ -394,6 +405,9 @@ export default function StationFormModal({ tripId, station, position, onClose, o
           <input type="date" value={eta.date} onChange={(e) => setEta({ ...eta, date: e.target.value })} className={input.replace("mb-3 ", "")} />
           <input type="time" value={eta.time} disabled={!eta.date} onChange={(e) => setEta({ ...eta, time: e.target.value })} className={input.replace("mb-3 ", "") + " disabled:opacity-50"} />
         </div>
+
+        <label className={label}>Actual time (when you were really here)</label>
+        <ActualTimeField value={actual} onChange={setActual} />
 
         <label className={label}>Location</label>
         <LocationPicker

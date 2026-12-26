@@ -23,9 +23,11 @@ const hrs = (t: string) => {
 /** Hour of the day a step is shown at: from its times / ETA when set, else spread along the journey. */
 function stepHour(st: Step, stationCount: number) {
   const s: Station = st.station;
-  const times = s.todos.flatMap((t) => (t.due_time ? [hrs(t.due_time)] : []));
-  const own = st.todo?.due_time ? hrs(st.todo.due_time) : undefined;
-  const raw = own ?? (times.length > 1 ? (times[0] + times[times.length - 1]) / 2 : s.eta_time ? hrs(s.eta_time) : times[0]);
+  const at = (t: { actual_time: string | null; due_time: string | null }) => t.actual_time ?? t.due_time; // what really happened, else the plan
+  const times = s.todos.flatMap((t) => (at(t) ? [hrs(at(t)!)] : []));
+  const own = st.todo && at(st.todo) ? hrs(at(st.todo)!) : undefined;
+  const mine = s.actual_time ?? s.eta_time;
+  const raw = own ?? (!st.todo && s.actual_time ? hrs(s.actual_time) : times.length > 1 ? (times[0] + times[times.length - 1]) / 2 : mine ? hrs(mine) : times[0]);
   return raw != null ? clamp(raw, 5.6, 20.6) : hourOf(stationCount > 1 ? 0.04 + 0.96 * (st.stationIndex / (stationCount - 1)) : 0.04);
 }
 

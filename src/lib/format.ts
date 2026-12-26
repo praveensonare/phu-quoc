@@ -27,9 +27,3 @@ export function formatEta(date: string | null, time: string | null) {
 }
 
 /** "Actual" = last activity on the card, shown in trip local time. */
-export function formatActual(ts: string | null) {
-  if (!ts) return null;
-  return new Date(ts).toLocaleString("en-GB", {
-    day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ,
-  });
-}

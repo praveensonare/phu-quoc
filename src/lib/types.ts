@@ -28,6 +28,8 @@ export type Todo = {
   lat: number | null; // optional map location of this sub-station
   lng: number | null;
   due_end_time: string | null; // end of the time window
+  actual_date: string | null; // when it really happened (device clock or set by hand)
+  actual_time: string | null;
   transport: Transport | null; // how you get to this activity from the previous one
   logistics: string | null; // walking directions / practical notes
   icon_path: string | null; // card icon in the station-icons bucket
@@ -50,6 +52,8 @@ export type Station = {
   icon_credit: { author: string; license: string; source: string } | null;
   eta_date: string | null;
   eta_time: string | null;
+  actual_date: string | null; // when we were really there (device clock with the first memory, or set by hand)
+  actual_time: string | null;
   last_activity_at: string | null;
   iconUrl: string | null;
   media: Media[]; // station-level media

@@ -27,6 +27,11 @@ export default function TodoTimeline({
                 <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${stage ? "bg-white/20 text-white" : "bg-teal-50 text-teal-700"}`}>🕓 {when}</span>
               )}
               <span className={`font-medium ${stage ? "text-white" : "text-teal-900"}`}>{t.text}</span>
+              {t.actual_date && (
+                <span className={`whitespace-nowrap text-[11px] ${stage ? "text-white/80" : "text-slate-500"}`} title="When it really happened">
+                  ⏱ {t.actual_time ? fmtWindow(t.actual_time, null) : fmtDay(t.actual_date)}
+                </span>
+              )}
               {t.media.length > 0 && <span className="text-xs opacity-60">📎 {t.media.length}</span>}
             </span>
             {(how || t.logistics) && (

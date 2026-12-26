@@ -8,6 +8,7 @@ import { deleteMedia } from "@/lib/media";
 import type { Media, Station, Todo } from "@/lib/types";
 import { useState } from "react";
 import LocationPicker from "./builder/LocationPicker";
+import ActualTimeField, { type When } from "./builder/ActualTimeField";
 import { geocode } from "@/lib/geocode";
 import type { Coords } from "@/lib/geo";
 
@@ -27,6 +28,25 @@ export default function TodoModal({
 }) {
   const [loc, setLoc] = useState<Coords | null>(todo.lat != null && todo.lng != null ? { lat: todo.lat, lng: todo.lng } : null);
   const [saveMsg, setSaveMsg] = useState("");
+  const [actual, setActual] = useState<When>({ date: todo.actual_date ?? "", time: todo.actual_time?.slice(0, 5) ?? "" });
+  const [timeMsg, setTimeMsg] = useState("");
+  /** Saves when the activity really happened, straight away. */
+  async function saveActual(v: When) {
+    const before = actual;
+    setActual(v);
+    if (v.date && !v.time && before.date === v.date) return; // still typing the time
+    setTimeMsg("Saving…");
+    const { error } = await getSupabase()!
+      .from("station_todos")
+      .update({ actual_date: v.date || null, actual_time: v.date && v.time ? v.time : null })
+      .eq("id", todo.id);
+    if (error) {
+      setActual(before);
+      return setTimeMsg(`Couldn't save the time: ${error.message}`);
+    }
+    setTimeMsg("✓ Time saved");
+    onChanged();
+  }
   /** Saves the activity's map location straight away. */
   async function saveLoc(c: Coords | null) {
     const before = loc;
@@ -86,14 +106,18 @@ export default function TodoModal({
             emptyText="No location (the journey will skip the map for this hop)"
           />
           {saveMsg && <p className={`mt-1 text-xs ${saveMsg.startsWith("✓") ? "text-teal-700" : saveMsg.startsWith("Saving") ? "text-slate-500" : "text-red-600"}`}>{saveMsg}</p>}
+          <p className="mb-1 mt-3 text-xs font-medium text-slate-500">Actual time (when it really happened)</p>
+          <ActualTimeField compact value={actual} onChange={saveActual} />
+          {timeMsg && <p className={`mt-1 text-xs ${timeMsg.startsWith("✓") ? "text-teal-700" : timeMsg.startsWith("Saving") ? "text-slate-500" : "text-red-600"}`}>{timeMsg}</p>}
         </div>
       ) : (
-        loc && (
+        (loc || todo.actual_date) && (
           <p className="mb-4 text-sm text-slate-500">
-            📍{" "}
+            {todo.actual_date && <span className="mr-3">⏱ {formatEta(todo.actual_date, todo.actual_time)}</span>}
+            {loc && <>📍{" "}
             <a href={`https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lng}#map=17/${loc.lat}/${loc.lng}`} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
               {loc.lat.toFixed(5)}, {loc.lng.toFixed(5)}
-            </a>
+            </a></>}
           </p>
         )
       )}

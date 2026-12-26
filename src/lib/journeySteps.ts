@@ -73,15 +73,15 @@ export function tripNowKey(now = new Date()) {
 
 const key = (date: string | null, time: string | null) => (date ? `${date} ${(time ?? "00:00").slice(0, 5)}` : null);
 
-/** Has this step already happened by `now`? It has photos/notes, or its planned date/time has come. */
+/** Has this step already happened by `now`? It has photos/notes or an actual time, or its planned date/time has come. */
 function reached(st: Step, now: string) {
   if (st.station.kind === "start") return true;
   if (st.todo) {
-    if (st.todo.media.length) return true;
+    if (st.todo.media.length || st.todo.actual_date) return true;
     const k = key(st.todo.due_date ?? st.station.eta_date, st.todo.due_time);
     return k != null && k <= now;
   }
-  if (st.station.media.length) return true;
+  if (st.station.media.length || st.station.actual_date) return true;
   const k = key(st.station.eta_date, st.station.eta_time);
   return k != null && k <= now;
 }
