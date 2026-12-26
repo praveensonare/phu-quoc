@@ -14,6 +14,10 @@ import DownloadButton from "./DownloadButton";
 const IMAGE_MS = 3000; // 3 seconds per photo
 const NOTE_MS = 9000;
 const TITLE_MS = 7000;
+// A video shorter than this (like a phone's motion photo, about 1–3 s) loops until it has been on screen this long.
+const MIN_VIDEO_MS = 5000;
+// If a photo still hasn't loaded after this long, move on anyway rather than stall the journey.
+const LOAD_TIMEOUT_MS = 15000;
 
 /** One step of the journey: a station (its media) or one of its activities (sub-station). */
 export default function StationScene({
@@ -51,13 +55,22 @@ export default function StationScene({
   }, [upNext]);
   const advance = () => (i < slides.length - 1 ? setI(i + 1) : doneRef.current());
 
+  // A photo counts its time only once it is actually on screen, so a slow connection doesn't flash it past.
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const waiting = slide?.kind === "image" && loaded !== slide.id;
+  useEffect(() => {
+    if (!waiting || !slide) return;
+    const t = setTimeout(() => setLoaded(slide.id), LOAD_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [waiting, slide]);
+
   // Timed slides (photos, notes, and the title card when there is no media).
   useEffect(() => {
-    if (!playing || slide?.kind === "video") return;
+    if (!playing || slide?.kind === "video" || waiting) return;
     const ms = !slide ? TITLE_MS : slide.kind === "note" ? NOTE_MS : IMAGE_MS;
     const t = setTimeout(() => (i < slides.length - 1 ? setI(i + 1) : doneRef.current()), ms / rate);
     return () => clearTimeout(t);
-  }, [playing, i, slide, slides.length, rate]);
+  }, [playing, i, slide, slides.length, rate, waiting]);
 
   const st = stationStyle(station, index);
   const how = transportOf(station.transport);
@@ -123,7 +136,7 @@ export default function StationScene({
             )}
           </div>
         )}
-        {slide?.kind === "image" && <PhotoFrame slide={slide} />}
+        {slide?.kind === "image" && <PhotoFrame slide={slide} onReady={() => setLoaded(slide.id)} />}
         {slide?.kind === "note" && (
           <blockquote key={slide.id} className="frame-in max-w-md rounded-2xl bg-black/30 p-6 text-center font-serif text-lg italic text-white backdrop-blur sm:text-2xl">
             {slide.label && <p className="mb-2 text-xs not-italic opacity-70">✔ {slide.label}</p>}
@@ -134,7 +147,7 @@ export default function StationScene({
         )}
       </div>
 
-      {cinema && slide && <CinemaPlayer slide={slide} playing={playing} onEnded={advance} />}
+      {cinema && slide && <CinemaPlayer slide={slide} playing={playing} minMs={MIN_VIDEO_MS / rate} onEnded={advance} />}
 
       {/* Paused on one of our own photos or videos: save it to this phone or computer. */}
       {!playing && slide && (slide.kind === "image" || slide.kind === "video") && slide.url && (
