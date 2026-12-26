@@ -88,13 +88,21 @@ const pin = (label: string, color: string) =>
     iconAnchor: [15, 15],
   });
 
-const subPin = (label: string) =>
-  L.divIcon({
-    className: "",
-    html: `<div style="background:#fff;color:#0f766e;width:22px;height:22px;border-radius:50%;border:2px solid #0d9488;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${label}</div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  });
+/** An activity's spot: a small numbered dot; the one the journey is at is bigger, amber and named. */
+const subPin = (label: string, name = "", here = false) =>
+  here
+    ? L.divIcon({
+        className: "",
+        html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px"><div style="background:#f59e0b;color:#fff;width:28px;height:28px;border-radius:50%;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;box-shadow:0 0 0 4px rgba(245,158,11,.35),0 2px 6px rgba(0,0,0,.45)">${label}</div><div style="white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;background:#fff;color:#92400e;font:600 11px system-ui;padding:2px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.35)">${esc(name)}</div></div>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      })
+    : L.divIcon({
+        className: "",
+        html: `<div style="background:#fff;color:#0f766e;width:22px;height:22px;border-radius:50%;border:2px solid #0d9488;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${label}</div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
 
 function cardIcon(m: Media, dx: number) {
   const url = esc(m.url ?? "");
@@ -258,7 +266,8 @@ export default function StationMap({
     });
 
     // Activities (sub-stations) with a location: small numbered dots joined from the station entry by their transport.
-    if (zoom >= SUB_ZOOM && mode === "browse") {
+    // Shown while the journey plays (the current one highlighted), on the end-of-trip map, and on the full map when zoomed in.
+    if (mode === "mini" || mode === "recap" || zoom >= SUB_ZOOM) {
       stations.forEach((s) => {
         let prev: LL | null = isLoc(s) ? ll(s) : null;
         s.todos.forEach((t, k) => {
@@ -268,7 +277,10 @@ export default function StationMap({
             const m = transportOf(t.transport ?? "walk");
             L.polyline([prev, p], { color: m.color, weight: 3, opacity: 0.85, dashArray: m.dash ?? undefined }).addTo(layer);
           }
-          L.marker(p, { icon: subPin(String(k + 1)) }).bindTooltip(esc(t.text)).addTo(layer);
+          const here = mode === "mini" && active?.id === t.id;
+          L.marker(p, { icon: subPin(String(k + 1), t.text, here), zIndexOffset: here ? 1500 : 200 })
+            .bindPopup(`${t.iconUrl ? `<img src="${esc(t.iconUrl)}" style="height:72px;border-radius:8px;margin-bottom:6px"/><br/>` : ""}<strong>${esc(t.text)}</strong><br/><span style="color:#64748b">${esc(s.name)} · activity ${k + 1}</span>`)
+            .addTo(layer);
           prev = p;
         });
       });
