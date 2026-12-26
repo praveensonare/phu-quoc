@@ -115,7 +115,7 @@ export default function StationScene({
 
       <div className={`absolute inset-0 z-10 flex items-center justify-center ${slide?.kind === "image" || iconSlide ? "p-1 sm:px-3 sm:pb-24 sm:pt-16" : "pb-24 pt-20 sm:pt-28"}`}>
         {iconSlide && <PhotoFrame slide={iconSlide} captionPhoneOnly />}
-        {!slide && !iconSlide && (
+        {!slide && !iconSlide && (todo || station.description) && (
           <div key="title" className="frame-in max-w-md rounded-2xl bg-black/30 p-5 text-center text-white backdrop-blur">
             {todo ? (
               <>
@@ -125,11 +125,7 @@ export default function StationScene({
               </>
             ) : (
               <>
-                {station.iconUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={station.iconUrl} alt="" className="mx-auto mb-3 h-28 rounded-lg object-cover shadow-xl sm:h-40" />
-                )}
-                <p className="text-lg italic opacity-90">{station.description ?? "Next stop on our journey"}</p>
+                <p className="text-lg italic opacity-90">{station.description}</p>
               </>
             )}
           </div>
