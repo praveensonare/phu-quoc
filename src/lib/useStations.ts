@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "./supabase";
 import { BUCKET, ICON_BUCKET } from "./media";
 import type { Media, Station } from "./types";
+import { chronological } from "./chronological";
 
-/** Stations of a trip in order, each with its media (signed URLs). */
+/** Stations of a trip in time order (earliest first; activities too), each with its media (signed URLs). */
 export function useStations(tripId: string | undefined) {
   const [stations, setStations] = useState<Station[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,7 +26,7 @@ export function useStations(tripId: string | undefined) {
     }
     const withUrl = (m: Media): Media => ({ ...m, url: m.path ? urls.get(m.path) : undefined });
     setStations(
-      (st ?? []).map((s) => ({
+      chronological((st ?? []).map((s) => ({
         ...s,
         iconUrl: s.icon_path ? sb.storage.from(ICON_BUCKET).getPublicUrl(s.icon_path).data.publicUrl : null,
         media: (md ?? []).filter((m) => m.station_id === s.id && !m.todo_id && m.kind !== "note").map(withUrl),
@@ -36,7 +37,7 @@ export function useStations(tripId: string | undefined) {
             iconUrl: t.icon_path ? sb.storage.from(ICON_BUCKET).getPublicUrl(t.icon_path).data.publicUrl : null,
             media: (md ?? []).filter((m) => m.todo_id === t.id).map(withUrl),
           })),
-      })),
+      }))),
     );
     setLoading(false);
   }, [tripId]);

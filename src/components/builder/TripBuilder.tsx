@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { DndContext, PointerSensor, TouchSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { getSupabase } from "@/lib/supabase";
@@ -38,6 +38,16 @@ export default function TripBuilder({ tripId }: { tripId: string }) {
   const middle = order ? order.map((id) => savedMiddle.find((s) => s.id === id)!).filter(Boolean) : savedMiddle;
   const full = [start, ...middle, finish].filter(Boolean) as Station[];
   const dirty = order !== null;
+
+  // Stops are shown in time order. When their saved order differs (a date was changed), save the shown order,
+  // so a new stop added with "+ station" lands where it appears and untimed stops keep their place.
+  useEffect(() => {
+    if (loading || savedMiddle.every((st, i) => i === 0 || savedMiddle[i - 1].position < st.position)) return;
+    const sb = getSupabase();
+    if (!sb) return;
+    Promise.all(savedMiddle.map((st, i) => sb.from("stations").update({ position: (i + 1) * 1000 }).eq("id", st.id))).then(() => reload());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, savedMiddle.map((st) => `${st.id}:${st.position}`).join()]);
 
   function onDragEnd(e: DragEndEvent) {
     if (!e.over || e.active.id === e.over.id) return;

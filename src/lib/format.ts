@@ -1,5 +1,3 @@
-const TZ = "Asia/Ho_Chi_Minh"; // trip time zone
-
 /** "16:30:00" → "4:30 PM". */
 export function fmtTime(t: string) {
   const [h, m] = t.split(":").map(Number);
@@ -9,7 +7,7 @@ export function fmtTime(t: string) {
 /** An activity's time window: "4:30 – 4:45 PM" (or a single time). */
 export function fmtWindow(start: string | null, end?: string | null) {
   if (!start) return null;
-  if (!end) return fmtTime(start);
+  if (!end || end.slice(0, 5) === start.slice(0, 5)) return fmtTime(start); // no end, or the same as the start
   const a = fmtTime(start);
   const b = fmtTime(end);
   return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} – ${b}` : `${a} – ${b}`;
