@@ -11,7 +11,7 @@ import CinemaPlayer from "./CinemaPlayer";
 import DownloadButton from "./DownloadButton";
 
 // How long each kind of slide stays on screen at normal speed: time to take a photo in.
-const IMAGE_MS = 8000;
+const IMAGE_MS = 3000; // 3 seconds per photo
 const NOTE_MS = 9000;
 const TITLE_MS = 7000;
 
