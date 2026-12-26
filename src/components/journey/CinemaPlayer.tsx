@@ -2,30 +2,33 @@
 import { useEffect, useRef, useState } from "react";
 import type { Slide } from "@/lib/journeySlides";
 
+/** Clips up to this long are treated as motion photos (Samsung/Pixel motion photos are about 1–3 seconds). */
+const MOTION_MAX_S = 6;
+
 /**
- * Video on a dark "movie screen"; advances when it ends. A clip shorter than `minMs` (a motion photo is
- * 1–3 seconds) plays again until it has been watched that long, so it doesn't flash past.
+ * Video on a dark "movie screen"; advances when it ends. A short clip (a phone's motion photo, a few seconds)
+ * plays its movement once, then holds on its last frame for `holdMs`, like a photo, before moving on.
  */
-export default function CinemaPlayer({ slide, playing, minMs, onEnded }: { slide: Slide; playing: boolean; minMs: number; onEnded: () => void }) {
+export default function CinemaPlayer({ slide, playing, holdMs, onEnded }: { slide: Slide; playing: boolean; holdMs: number; onEnded: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(false);
-  const watched = useRef(0); // seconds of this clip played so far, across loops
   const [failedId, setFailedId] = useState<string | null>(null);
   const failed = failedId === slide.id;
-  useEffect(() => {
-    watched.current = 0; // a new clip
-  }, [slide.id]);
+  const [heldId, setHeldId] = useState<string | null>(null); // the motion has finished; showing its last frame
+  const held = heldId === slide.id;
 
   const ended = () => {
     const v = ref.current;
-    watched.current += v?.duration || 0;
-    if (v && watched.current * 1000 < minMs) {
-      v.currentTime = 0;
-      v.play().catch(() => onEnded());
-      return;
-    }
-    onEnded();
+    if (v && v.duration < MOTION_MAX_S) setHeldId(slide.id);
+    else onEnded();
   };
+
+  // The photo-time after the motion (paused → the countdown waits).
+  useEffect(() => {
+    if (!held || !playing) return;
+    const t = setTimeout(onEnded, holdMs);
+    return () => clearTimeout(t);
+  }, [held, playing, holdMs, onEnded]);
 
   // A video that can't be played: say so briefly, then move on (instead of an instant black flash).
   useEffect(() => {
@@ -37,7 +40,7 @@ export default function CinemaPlayer({ slide, playing, minMs, onEnded }: { slide
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    if (!playing) return v.pause();
+    if (!playing || held) return v.pause();
     v.muted = muted;
     // Browsers may block sound without a prior tap; fall back to muted playback.
     v.play().catch(() => {
@@ -45,7 +48,7 @@ export default function CinemaPlayer({ slide, playing, minMs, onEnded }: { slide
       setMuted(true);
       v.play().catch(() => {});
     });
-  }, [playing, muted, slide.id]);
+  }, [playing, muted, slide.id, held]);
 
   return (
     <div className="cinema-in absolute inset-0 z-[25] flex flex-col items-center justify-center bg-black/95 px-0 sm:px-6 sm:pb-24 sm:pt-16">

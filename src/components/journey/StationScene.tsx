@@ -14,8 +14,6 @@ import DownloadButton from "./DownloadButton";
 const IMAGE_MS = 3000; // 3 seconds per photo
 const NOTE_MS = 9000;
 const TITLE_MS = 7000;
-// A video shorter than this (like a phone's motion photo, about 1–3 s) loops until it has been on screen this long.
-const MIN_VIDEO_MS = 5000;
 // If a photo still hasn't loaded after this long, move on anyway rather than stall the journey.
 const LOAD_TIMEOUT_MS = 15000;
 
@@ -147,7 +145,7 @@ export default function StationScene({
         )}
       </div>
 
-      {cinema && slide && <CinemaPlayer slide={slide} playing={playing} minMs={MIN_VIDEO_MS / rate} onEnded={advance} />}
+      {cinema && slide && <CinemaPlayer slide={slide} playing={playing} holdMs={IMAGE_MS / rate} onEnded={advance} />}
 
       {/* Paused on one of our own photos or videos: save it to this phone or computer. */}
       {!playing && slide && (slide.kind === "image" || slide.kind === "video") && slide.url && (
