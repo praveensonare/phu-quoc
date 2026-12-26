@@ -4,13 +4,13 @@ import type { Station } from "@/lib/types";
 import { clamp, hourOf } from "@/lib/sky";
 import { buildSteps, hasPt, resolvePoints, stepsUntil, tripNowKey, type Step } from "@/lib/journeySteps";
 
-/** Speed options relative to normal ("1×"), which itself runs 1.5× faster than the original pace. */
+/** Speed options relative to normal ("1×", the original pace: a photo shows for about 5 seconds). */
 export const SPEEDS = [
   { label: "−2×", factor: 0.5 },
   { label: "1×", factor: 1 },
   { label: "2×", factor: 2 },
 ] as const;
-const BASE_RATE = 1.5;
+const BASE_RATE = 1;
 
 export type Scene = "map" | "intro" | "station" | "travel" | "thanks";
 type State = { scene: Scene; index: number; playing: boolean }; // index = position in the flattened steps
