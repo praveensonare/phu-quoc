@@ -355,7 +355,7 @@ export default function StationMap({
       const p0 = map.latLngToContainerPoint(pts[0]);
       const p1 = map.latLngToContainerPoint(pts[Math.min(4, pts.length - 1)]);
       let heading = (Math.atan2(p1.x - p0.x, -(p1.y - p0.y)) * 180) / Math.PI;
-      const total = m.seconds * 1000; // in "normal-speed" milliseconds; elapsed advances `rate` times faster
+      const total = m.seconds * 1500; // in "normal-speed" milliseconds (1.5× the vehicle's base time, an unhurried pace); elapsed advances `rate` times faster
       const HOLD = 800;
       let elapsed = 0;
       let last = performance.now();

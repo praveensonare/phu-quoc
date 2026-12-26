@@ -10,9 +10,10 @@ import PhotoFrame from "./PhotoFrame";
 import CinemaPlayer from "./CinemaPlayer";
 import DownloadButton from "./DownloadButton";
 
-const IMAGE_MS = 5200;
-const NOTE_MS = 6500;
-const TITLE_MS = 6500;
+// How long each kind of slide stays on screen at normal speed: time to take a photo in.
+const IMAGE_MS = 8000;
+const NOTE_MS = 9000;
+const TITLE_MS = 7000;
 
 /** One step of the journey: a station (its media) or one of its activities (sub-station). */
 export default function StationScene({
