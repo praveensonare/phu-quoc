@@ -55,6 +55,12 @@ export async function geocode(name: string): Promise<Coords | null> {
   return (await search(name)) ?? local;
 }
 
+/** The middle of the open trip's area (where a map should start when nothing is picked yet), if known. */
+export function searchAreaCenter(): Coords | null {
+  const [l, t, r, b] = area.box.split(",").map(Number);
+  return area.box && [l, t, r, b].every(Number.isFinite) ? { lat: (t + b) / 2, lng: (l + r) / 2 } : null;
+}
+
 /** The open trip's area name, e.g. "Phu Quoc, Vietnam" or "Singapore". */
 export const searchAreaName = () => area.name;
 

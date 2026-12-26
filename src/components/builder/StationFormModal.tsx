@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { TRANSPORTS, type Transport } from "@/lib/transport";
 
 type TodoDraft = { id?: string; text: string; date: string; time: string; endTime: string; transport: Transport | ""; logistics: string; lat: number | null; lng: number | null;
@@ -9,8 +9,9 @@ import PlaceSuggestions from "./PlaceSuggestions";
 import Modal from "../Modal";
 import ImageCropper from "../travellers/ImageCropper";
 import IconPicker from "./IconPicker";
+import LocationPicker, { type LocSource } from "./LocationPicker";
 import { getSupabase } from "@/lib/supabase";
-import { getPosition, type Coords } from "@/lib/geo";
+import type { Coords } from "@/lib/geo";
 import { geocode } from "@/lib/geocode";
 import { deleteMedia, ICON_BUCKET } from "@/lib/media";
 import type { ImageHit } from "@/lib/imageSearch";
@@ -30,9 +31,7 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [coords, setCoords] = useState<Coords | null>(
     station?.lat != null && station?.lng != null ? { lat: station.lat, lng: station.lng } : null,
   );
-  const [source, setSource] = useState<"device" | "search" | "saved" | null>(station?.lat != null ? "saved" : null);
-  const [geo, setGeo] = useState<"idle" | "busy" | "error">("idle");
-  const [geoMsg, setGeoMsg] = useState("");
+  const [source, setSource] = useState<LocSource | null>(station?.lat != null ? "saved" : null);
   const [transport, setTransport] = useState<Transport>(station?.transport ?? "car");
   const [eta, setEta] = useState({ date: station?.eta_date ?? "", time: station?.eta_time?.slice(0, 5) ?? "" });
   // icon: current preview, newly cropped blob, credit, crop-in-progress
@@ -56,38 +55,15 @@ export default function StationFormModal({ tripId, station, position, onClose, o
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
-  async function capture() {
-    setGeo("busy");
-    try {
-      setCoords(await getPosition());
-      setSource("device");
-      setGeo("idle");
-    } catch (e) {
-      setGeo("error");
-      setGeoMsg((e as Error).message);
-    }
-  }
-
+  /** Looks the stop up by its title; true when found. */
   async function findFromTitle() {
-    if (!name.trim()) return;
-    setGeo("busy");
-    const g = await geocode(name.trim());
+    const g = name.trim() ? await geocode(name.trim()) : null;
     if (g) {
       setCoords(g);
       setSource("search");
-      setGeo("idle");
-    } else {
-      setGeo("error");
-      setGeoMsg("No location found for that title.");
     }
+    return !!g;
   }
-
-  // Capture the device location automatically in the background.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!coords) capture();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function pickHit(hit: ImageHit, target: "station" | number = "station") {
     setError("");
@@ -212,17 +188,13 @@ export default function StationFormModal({ tripId, station, position, onClose, o
     }
   }
 
-  /** Sets an activity's map location from the device or by searching its name. */
-  async function locateActivity(i: number, how: "device" | "search") {
+  const setTodoLoc = (i: number, c: Coords | null) => setTodos((prev) => prev.map((x, j) => (j === i ? { ...x, lat: c?.lat ?? null, lng: c?.lng ?? null } : x)));
+  /** Looks an activity up by its name (near this stop); true when found. */
+  async function findActivity(i: number) {
     const t = todos[i];
-    try {
-      const c = how === "device" ? await getPosition() : t.text.trim() ? await geocode(`${t.text.trim()} ${name.trim()}`) : null;
-      if (!c) return setError(how === "device" ? "Could not read your location." : "Nothing found for that activity name.");
-      setError("");
-      setTodos((prev) => prev.map((x, j) => (j === i ? { ...x, lat: c.lat, lng: c.lng } : x)));
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    const c = t.text.trim() ? await geocode(`${t.text.trim()} ${name.trim()}`) : null;
+    if (c) setTodoLoc(i, c);
+    return !!c;
   }
 
   const schedule = (t: TodoDraft) => ({
@@ -274,7 +246,6 @@ export default function StationFormModal({ tripId, station, position, onClose, o
             setName(h.name);
             setCoords({ lat: h.lat, lng: h.lng });
             setSource("saved"); // the chosen place's own location: don't look it up again on save
-            setGeo("idle");
           }}
         />
 
@@ -349,18 +320,15 @@ export default function StationFormModal({ tripId, station, position, onClose, o
                   onChange={(e) => setTodos(todos.map((x, j) => (j === i ? { ...x, logistics: e.target.value } : x)))}
                   className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-base sm:text-sm"
                 />
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <button type="button" onClick={() => locateActivity(i, "search")} className="rounded-lg bg-slate-200 px-2.5 py-1.5 hover:bg-slate-300">🔎 Find on map</button>
-                  <button type="button" onClick={() => locateActivity(i, "device")} className="rounded-lg bg-slate-200 px-2.5 py-1.5 hover:bg-slate-300">📍 Use my location</button>
-                  {t.lat != null && t.lng != null ? (
-                    <span className="text-slate-600">
-                      {t.lat.toFixed(5)}, {t.lng.toFixed(5)}{" "}
-                      <button type="button" aria-label="Clear location" onClick={() => setTodos(todos.map((x, j) => (j === i ? { ...x, lat: null, lng: null } : x)))} className="text-red-500">✕</button>
-                    </span>
-                  ) : (
-                    <span className="text-slate-400">no location (the journey will skip the map for this hop)</span>
-                  )}
-                </div>
+                <LocationPicker
+                  compact
+                  value={t.lat != null && t.lng != null ? { lat: t.lat, lng: t.lng } : null}
+                  onChange={(c) => setTodoLoc(i, c)}
+                  onFind={() => findActivity(i)}
+                  findLabel="Find on map"
+                  near={coords}
+                  emptyText="No location (the journey will skip the map for this hop)"
+                />
                 <div className="rounded-lg bg-white p-2 ring-1 ring-slate-200">
                   <div className="flex items-center gap-3">
                     {t.iconPreview ? (
@@ -428,22 +396,18 @@ export default function StationFormModal({ tripId, station, position, onClose, o
         </div>
 
         <label className={label}>Location</label>
-        <div className="mb-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-base sm:text-sm">
-          <span className="text-slate-600">
-            {geo === "busy" && "📡 Getting your location…"}
-            {geo === "error" && `⚠️ ${geoMsg}`}
-            {geo === "idle" && coords && `${source === "search" ? "🔎" : "📍"} ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}${source === "search" ? " (from title)" : ""}`}
-            {geo === "idle" && !coords && "No location yet — will be looked up from the title on save"}
-          </span>
-          <span className="flex shrink-0 gap-3">
-            <button type="button" onClick={capture} className="text-teal-700 hover:underline">
-              {coords ? "Use my location" : "Retry"}
-            </button>
-            <button type="button" onClick={findFromTitle} disabled={!name.trim()} className="text-teal-700 hover:underline disabled:opacity-40">
-              Find from title
-            </button>
-          </span>
-        </div>
+        <LocationPicker
+          value={coords}
+          source={source}
+          onChange={(c, src) => {
+            setCoords(c);
+            setSource(src);
+          }}
+          onFind={findFromTitle}
+          findLabel="Find from title"
+          autoGps={!station}
+          emptyText="No location yet — will be looked up from the title on save"
+        />
 
         {kept.length > 0 && (
           <label className={label}>Photos & videos on this station (add more with the Upload button on its card)</label>
