@@ -35,6 +35,15 @@ const art: Record<Transport, (c: string) => string> = {
     <circle cx="32" cy="29" r="8" fill="#f1c9a5" stroke="${DARK}" stroke-width="1.6"/>
     <path d="M24.2 29.6a8 8 0 0 0 15.6 0c0 3.6-3.4 6.2-7.8 6.2s-7.8-2.6-7.8-6.2z" fill="${DARK}"/>
     <path d="M32 18.2l2.6 3.4h-5.2z" fill="#f1c9a5" stroke="${DARK}" stroke-width="1"/>`,
+  // A long single-decker from above: wheels, a roof with an air-con unit, a windscreen in front and a row of windows.
+  bus: (c) => `
+    <rect x="15" y="10" width="5" height="11" rx="2" fill="${DARK}"/><rect x="44" y="10" width="5" height="11" rx="2" fill="${DARK}"/>
+    <rect x="15" y="44" width="5" height="11" rx="2" fill="${DARK}"/><rect x="44" y="44" width="5" height="11" rx="2" fill="${DARK}"/>
+    <rect x="18" y="2" width="28" height="60" rx="6" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
+    <rect x="21" y="5" width="22" height="7" rx="2.5" fill="${GLASS}"/>
+    <g fill="${GLASS}" opacity=".85"><rect x="19.6" y="16" width="2.6" height="40" rx="1.3"/><rect x="41.8" y="16" width="2.6" height="40" rx="1.3"/></g>
+    <rect x="25" y="26" width="14" height="12" rx="2.5" fill="${WHITE}" opacity=".45"/>
+    <circle cx="23" cy="4.4" r="1.8" fill="#fde68a"/><circle cx="41" cy="4.4" r="1.8" fill="#fde68a"/>`,
   train: (c) => `
     <path d="M22 60V16c0-8 4-13 10-13s10 5 10 13v44z" fill="${c}" stroke="${WHITE}" stroke-width="2.4"/>
     <path d="M25 18c0-4 3-8 7-8s7 4 7 8v5H25z" fill="${GLASS}"/>

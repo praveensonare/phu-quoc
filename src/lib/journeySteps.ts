@@ -28,7 +28,7 @@ export function buildSteps(stations: Station[]): Step[] {
 
 export const hasPt = (p?: Pt | null): p is Pt => !!p && p.lat != null && p.lng != null;
 
-const MODE_METRES: Record<string, number> = { walk: 90, cycle: 160, buggy: 220, water_taxi: 300, cable_car: 300, car: 400, train: 500, plane: 800 };
+const MODE_METRES: Record<string, number> = { walk: 90, cycle: 160, buggy: 220, water_taxi: 300, cable_car: 300, car: 400, bus: 400, train: 500, plane: 800 };
 
 /**
  * A map position for every step, so every movement can be shown on the map. A step with its own

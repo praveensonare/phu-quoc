@@ -81,6 +81,7 @@ const migrations = [
   ["0013_vivo_city.sql", "select exists (select 1 from public.trips where slug = 'vivo-city')"],
   ["0014_shared_travellers.sql", "select false"], // safe to re-run: only fills trips that have no travellers
   ["0015_trip_icons_and_delete.sql", "select exists (select 1 from information_schema.columns where table_schema='public' and table_name='trips' and column_name='icon_path')"],
+  ["0016_bus.sql", "select exists (select 1 from pg_constraint where conname='stations_transport_check' and pg_get_constraintdef(oid) like '%bus%')"],
 ];
 for (const [file, check] of migrations) {
   const [row] = await query(check);
